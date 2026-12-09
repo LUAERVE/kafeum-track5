@@ -1,0 +1,24 @@
+FoodItem | M101 | KK7 | Nasi Ayam Kunyit Berempah | 6.50 | 14 | 48 | Medium Spice
+FoodItem | M102 | KK7 | Nasi Goreng Kampung Telur Mata | 5.50 | 18 | 34 | Spicy
+BeverageItem | M103 | KK7 | Teh Tarik Kaw Ais | 2.20 | 25 | 52 | Iced 500ml
+ComboMeal | M104 | KK7 | Set Jimat Za'ba (Nasi Ayam + Teh Ais) | 7.80 | 10 | 19 | Save RM 0.90
+FoodItem | M201 | KK4 | Nasi Lemak Ayam Goreng Berempah | 6.00 | 15 | 41 | Sambal Manis
+FoodItem | M202 | KK4 | Mee Goreng Mamak Special | 5.00 | 12 | 22 | Wok Hei
+BeverageItem | M203 | KK4 | Kopi O Ais Kaw | 2.00 | 30 | 39 | Iced
+ComboMeal | M204 | KK4 | Bestari Morning Set (Nasi Lemak + Kopi O) | 7.20 | 9 | 15 | Save RM 0.80
+FoodItem | M301 | KK5 | Ayam Penyet Sambal Gesek | 7.50 | 11 | 37 | Extra Spicy
+FoodItem | M302 | KK5 | Bihun Sup Utara Daging | 5.50 | 14 | 18 | Non-Spicy
+BeverageItem | M303 | KK5 | Sirap Bandung Cincau | 2.50 | 20 | 26 | Cold
+ComboMeal | M304 | KK5 | Dayasari Power Combo (Ayam Penyet + Bandung) | 9.00 | 8 | 12 | Save RM 1.00
+FoodItem | M401 | KK10 | Nasi Buttermilk Chicken Crispy | 7.00 | 16 | 44 | Creamy Mild
+FoodItem | M402 | KK10 | Kuey Teow Goreng Kerang | 5.50 | 13 | 21 | Medium Spice
+BeverageItem | M403 | KK10 | Milo Dinosaur Kaw | 3.20 | 22 | 35 | Iced Malt
+ComboMeal | M404 | KK10 | KK10 Study Fuel (Buttermilk + Milo) | 9.20 | 10 | 17 | Save RM 1.00
+FoodItem | M501 | KK11 | Nasi Bajet Ayam Kicap + Sayur | 4.50 | 20 | 55 | Student Value
+FoodItem | M502 | KK11 | Nasi Ayam Hainan Kukus | 6.00 | 15 | 33 | Garlic Chili
+BeverageItem | M503 | KK11 | Limau Ais Asam Boi | 2.20 | 24 | 29 | Refreshing
+ComboMeal | M504 | KK11 | Ungku Aziz Saver (Nasi Bajet + Limau Ais) | 6.00 | 12 | 24 | Save RM 0.70
+FoodItem | M601 | KK12 | Chicken Chop Blackpepper + Fries | 8.50 | 10 | 28 | Western Grill
+FoodItem | M602 | KK12 | Nasi Goreng Pattaya Ayam | 6.50 | 14 | 31 | Omelette Wrap
+BeverageItem | M603 | KK12 | Green Tea Thai Milk Iced | 3.00 | 19 | 25 | Iced 500ml
+ComboMeal | M604 | KK12 | KK12 Grill Set (Chicken Chop + Green Tea) | 10.50 | 7 | 11 | Save RM 1.00
