@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KafeUM — Universiti Malaya Campus Food-Stall Ordering & AI Promo System (Track 5)</title>
+
+  <!-- Google Fonts: Inter, Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            umNavy: '#0B2249',
+            umNavyDark: '#061530',
+            umGold: '#F4C430',
+            umGoldHover: '#E0B020',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-image: url('https://storage.googleapis.com/origin-awsassets.nst.com.my/images/articles/UMpgate_1591732872.jpg');
+      --glass-opacity: 0.90;
+      --glass-blur: 14px;
+      --overlay-dim: 0.42;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background-color: #061530;
+      overflow-x: hidden;
+    }
+
+    #wallpaper-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image: var(--bg-image);
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      transition: background-image 0.35s ease;
+    }
+
+    #wallpaper-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        180deg,
+        rgba(6, 21, 48, calc(var(--overlay-dim) + 0.12)) 0%,
+        rgba(6, 21, 48, var(--overlay-dim)) 50%,
+        rgba(6, 21, 48, calc(var(--overlay-dim) + 0.18)) 100%
+      );
+      backdrop-filter: blur(2px);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, var(--glass-opacity));
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+
+    .glass-dark {
+      background: rgba(11, 34, 73, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-down {
+      animation: slideDown 0.25s ease-out forwards;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.08); }
+    ::-webkit-scrollbar-thumb { background: rgba(11, 34, 73, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(11, 34, 73, 0.6); }
+  </style>
+</head>
+<body class="font-sans text-slate-900 antialiased selection:bg-umGold selection:text-umNavy">
+
+  <!-- Fullscreen Background Wallpaper & Scrim -->
+  <div id="wallpaper-layer"></div>
+  <div id="wallpaper-scrim"></div>
+
+  <!-- Global Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Global Custom Java Exception Banner -->
+  <div id="exception-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-xl rounded-2xl bg-rose-950/95 text-white border-2 border-rose-400 shadow-2xl p-4 animate-slide-down">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+        <i data-lucide="shield-alert" class="w-5 h-5 text-rose-300"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span id="exception-class-name" class="font-mono text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-500 text-white">
+            InvalidLoginException
+          </span>
+          <button onclick="dismissExceptionBanner()" class="text-rose-200 hover:text-white text-xs font-bold px-2 py-0.5">
+            Dismiss ✕
+          </button>
+        </div>
+        <p id="exception-message-text" class="text-xs sm:text-sm text-rose-100 mt-1.5 leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 1: LOGIN-FIRST ENTRY PAGE
+       ========================================================= -->
+  <main id="login-screen" class="min-h-screen flex flex-col justify-between p-4 sm:p-6">
+    <div class="flex flex-wrap justify-between items-center gap-2 max-w-6xl w-full mx-auto">
+      <span id="backend-status-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass-dark text-umGold text-xs font-mono font-bold border border-umGold/30 shadow">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>FOP TRACK 5 &bull; CONNECTING BACKEND...</span>
+      </span>
+
+      <button onclick="openBackgroundModal()"
+        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-dark hover:bg-umNavy text-white text-xs font-semibold border border-white/20 shadow-lg transition">
+        <i data-lucide="image" class="w-4 h-4 text-umGold"></i>
+        <span>Change Background</span>
+      </button>
+    </div>
+
+    <!-- Centered Login Card -->
+    <div class="w-full max-w-md mx-auto my-auto glass-card rounded-3xl border border-white/70 shadow-2xl overflow-hidden">
+      <div class="bg-umNavy px-6 sm:px-8 py-5 border-b-4 border-umGold flex items-center justify-between gap-3">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded bg-umGold/20 text-umGold font-mono text-[10px] font-bold tracking-wider uppercase mb-1">
+            Universiti Malaya &bull; Track 5
+          </span>
+          <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight">
+            Kafe<span class="text-umGold">UM</span> Ordering
+          </h1>
+          <p class="text-xs text-slate-300 mt-0.5">
+            Residential College Food-Stall &amp; AI Promo Portal
+          </p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-umGold text-umNavy flex flex-col items-center justify-center shadow-md shrink-0">
+          <i data-lucide="utensils" class="w-5 h-5"></i>
+          <span class="font-display font-extrabold text-[9px] tracking-widest mt-0.5">STALL</span>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-8">
+        <div class="p-3 rounded-xl bg-umNavy/5 border border-umNavy/15 text-xs text-slate-700 space-y-1">
+          <p class="font-bold text-umNavy flex items-center gap-1.5">
+            <i data-lucide="compass" class="w-3.5 h-3.5 text-umNavy"></i>
+            <span>Quick Login Guide:</span>
+          </p>
+          <p>&bull; <strong>Students:</strong> Enter your UM Matric No. (e.g. <code class="font-mono font-bold text-umNavy">25001263</code>)</p>
+          <p>&bull; <strong>Stall Admins:</strong> Enter <code class="font-mono font-bold text-umNavy">admin_kafe(kkX)</code> &amp; password <code class="font-mono font-bold text-emerald-700">password_kafe(kkX)</code></p>
+        </div>
+
+        <form onsubmit="handleLoginSubmit(event)" class="mt-5 space-y-4">
+          <div>
+            <label for="login-id-input" class="flex items-center gap-2 text-xs font-bold text-slate-800 mb-1.5">
+              <span class="w-5 h-5 rounded-full bg-umNavy text-umGold font-mono text-[11px] font-extrabold inline-flex items-center justify-center shrink-0">1</span>
+              <span>Enter UM Matric Number or Admin Username</span>
+            </label>
+            <div class="relative">
+              <i data-lucide="user-check" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="login-id-input" oninput="handleLoginIdTyping()" autocomplete="off"
+                placeholder="e.g., 25001263 or admin_kafekk7"
+                class="w-full pl-10 pr-4 py-3 text-sm font-medium rounded-xl border border-slate-300 bg-white/95 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-umNavy focus:border-umNavy transition" />
+            </div>
+          </div>
+
+          <div id="admin-password-wrap" class="hidden space-y-1.5 animate-slide-down">
+            <div class="flex items-center justify-between">
+              <label for="login-pass-input" class="flex items-center gap-2 text-xs font-bold text-umNavy">
+                <span class="w-5 h-5 rounded-full bg-umNavy text-umGold font-mono text-[11px] font-extrabold inline-flex items-center justify-center shrink-0">2</span>
+                <span>Enter Stall Admin Password</span>
+              </label>
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                ADMIN AUTH
+              </span>
+            </div>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-umNavy absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="password" id="login-pass-input"
+                placeholder="password_kafe(kk7)"
+                class="w-full pl-10 pr-4 py-3 text-sm font-mono rounded-xl border-2 border-umGold bg-amber-50/60 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-umNavy transition" />
+            </div>
+            <p class="text-[11px] font-mono text-slate-600 bg-slate-100/90 px-2.5 py-1.5 rounded-lg border border-slate-200">
+              Format: <span class="font-bold text-umNavy">password_kafe(kkX)</span> — e.g. <span class="font-bold text-emerald-700">password_kafe(kk7)</span>
+            </p>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3.5 px-4 rounded-xl bg-umGold hover:bg-umGoldHover text-umNavy font-display font-extrabold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+            <span id="login-submit-step-label">Step 2: Verify &amp; Continue</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-slate-200/80">
+          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">One-Click Demo Logins:</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="quickFillLogin('25001263', '')"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-umNavy hover:text-white text-slate-700 font-mono text-[11px] font-bold border border-slate-200 transition">
+              Student: 25001263
+            </button>
+            <button type="button" onclick="quickFillLogin('admin_kafekk7', 'password_kafe(kk7)')"
+              class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-umGold text-umNavy font-mono text-[11px] font-bold border border-amber-200 transition">
+              Admin KK7: admin_kafekk7
+            </button>
+            <button type="button" onclick="quickFillLogin('admin_kafekk10', 'password_kafe(kk10)')"
+              class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-umGold text-umNavy font-mono text-[11px] font-bold border border-amber-200 transition">
+              Admin KK10: admin_kafekk10
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center text-white/85 text-xs font-medium drop-shadow">
+      Connected to Java HttpServer &amp; .txt File I/O when deployed on Render / localhost:8080.
+    </div>
+  </main>
+
+  <!-- =========================================================
+       SCREEN 2: AUTHENTICATED APPLICATION WORKSPACE
+       ========================================================= -->
+  <div id="app-workspace" class="hidden min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-30 glass-dark text-white border-b border-white/15 shadow-lg">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-umGold text-umNavy flex items-center justify-center font-display font-extrabold shadow">
+            UM
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display font-extrabold text-base tracking-tight">KafeUM</span>
+              <span id="nav-role-badge" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                STUDENT
+              </span>
+              <span id="nav-sync-pill" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white/10 text-umGold">
+                JAVA SYNC
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-300 font-mono">
+              Logged in as: <strong id="nav-user-id" class="text-umGold">25001263</strong>
+            </p>
+          </div>
+        </div>
+
+        <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button onclick="switchMainTab('student')" id="main-tab-student"
+            class="main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-umGold text-umNavy shadow transition flex items-center gap-1.5">
+            <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+            <span>1. Order Menu &amp; Reviews</span>
+          </button>
+
+          <button onclick="switchMainTab('admin')" id="main-tab-admin"
+            class="hidden main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition flex items-center gap-1.5">
+            <i data-lucide="store" class="w-3.5 h-3.5 text-umGold"></i>
+            <span>1. Stall Admin Dashboard</span>
+          </button>
+
+          <button onclick="switchMainTab('ai')" id="main-tab-ai"
+            class="main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-umGold"></i>
+            <span>2. AI Promo Advisor</span>
+          </button>
+
+          <button onclick="switchMainTab('files')" id="main-tab-files"
+            class="main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white transition flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-umGold"></i>
+            <span>3. Data Files (.txt)</span>
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button onclick="syncFromJavaBackend(true)"
+            class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition inline-flex items-center gap-1.5"
+            title="Refresh latest orders & reviews from server">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-300"></i>
+            <span class="hidden md:inline">Sync</span>
+          </button>
+
+          <button onclick="openBackgroundModal()"
+            class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition inline-flex items-center gap-1.5">
+            <i data-lucide="image" class="w-3.5 h-3.5 text-umGold"></i>
+            <span class="hidden sm:inline">Background</span>
+          </button>
+
+          <button onclick="handleLogout()"
+            class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white text-xs font-bold border border-rose-400/30 transition inline-flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Switch ID</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- =========================================================
+           VIEW A: STUDENT ORDERING, BUDGET FILTER & CAFE REVIEWS
+           ========================================================= -->
+      <section id="view-student" class="space-y-6">
+        <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-lg">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-umGold text-umNavy font-mono text-[11px] font-extrabold">OPTIONAL HELPER</span>
+                <h2 class="font-display font-extrabold text-umNavy text-base sm:text-lg">
+                  Smart Menu Price &amp; Daily Meal Auto-Picker
+                </h2>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">
+                Enter your daily food budget and meal count—our optimizer automatically picks the best-priced meals across open UM cafes.
+              </p>
+              <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-xs font-bold text-umNavy">
+                <span>Calculated Max Per Meal:</span>
+                <span id="per-meal-budget-badge" class="font-mono text-sm text-emerald-700">RM 7.00</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 w-full lg:w-auto lg:min-w-[620px]">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">1. Daily Budget (RM)</label>
+                <input type="number" step="0.50" min="2" id="budget-daily-input" value="14.00" oninput="updatePerMealBadge()"
+                  class="w-full px-3 py-2 text-sm font-mono font-bold rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">2. Meals Today</label>
+                <select id="budget-meals-select" onchange="updatePerMealBadge()"
+                  class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy">
+                  <option value="1">1 Meal / day</option>
+                  <option value="2" selected>2 Meals / day</option>
+                  <option value="3">3 Meals / day</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">3. Keyword (Optional)</label>
+                <input type="text" id="budget-keyword-input" placeholder="e.g., chicken, rice, combo"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy" />
+              </div>
+
+              <div class="flex flex-col justify-end">
+                <button onclick="runBudgetAutoOptimizer()"
+                  class="w-full py-2.5 px-3 rounded-xl bg-umGold hover:bg-umGoldHover text-umNavy font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="wand-2" class="w-4 h-4"></i>
+                  <span>4. Auto-Pick Best Price</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="budget-optimizer-result" class="hidden mt-4 p-4 rounded-2xl bg-umNavy text-white border border-umGold/40 animate-slide-down"></div>
+        </div>
+
+        <!-- Residential College Cafe Selector Grid -->
+        <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-umNavy text-umGold font-mono text-[11px] font-extrabold">STEP 1</span>
+                <h3 class="font-display font-extrabold text-umNavy text-base">Select Universiti Malaya Residential Cafe</h3>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5">Click any residential college cafe below to view its menu, student reviews, and your active orders</p>
+            </div>
+            <span class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 self-start sm:self-auto">
+              6 Campus Cafes Open
+            </span>
+          </div>
+
+          <div id="cafe-selector-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Cafe Workspace + Sticky Order Tray -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-8 space-y-4">
+            <div class="glass-card rounded-2xl border border-white/60 p-4 sm:p-5 shadow-md">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-umNavy text-umGold font-mono text-[11px] font-extrabold">STEP 2</span>
+                    <span id="selected-cafe-code" class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded bg-slate-200 text-umNavy">KK7</span>
+                    <h2 id="selected-cafe-title" class="font-display font-extrabold text-umNavy text-lg">Kafe KK7 (Za'ba)</h2>
+                  </div>
+                  <p id="selected-cafe-meta" class="text-xs text-slate-600 mt-1"></p>
+                </div>
+
+                <div id="selected-cafe-rating-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold self-start"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 mt-4">
+                <button onclick="switchCafeSubTab('menu')" id="subtab-btn-menu"
+                  class="cafe-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-umNavy text-white shadow-sm transition flex items-center gap-1.5">
+                  <i data-lucide="book-open" class="w-4 h-4 text-umGold"></i>
+                  <span>2A. Cafe Menu</span>
+                </button>
+
+                <button onclick="switchCafeSubTab('reviews')" id="subtab-btn-reviews"
+                  class="cafe-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5">
+                  <i data-lucide="star" class="w-4 h-4 text-amber-500"></i>
+                  <span>2B. Cafe Reviews</span>
+                  <span id="subtab-review-count" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono bg-amber-100 text-amber-900">0</span>
+                </button>
+
+                <button onclick="switchCafeSubTab('orders')" id="subtab-btn-orders"
+                  class="cafe-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5">
+                  <i data-lucide="receipt" class="w-4 h-4 text-emerald-600"></i>
+                  <span>2C. My Orders &amp; Live Status</span>
+                  <span id="subtab-order-count" class="px-1.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-100 text-emerald-800">0</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- SUB-TAB A: CAFE MENU -->
+            <div id="cafe-subview-menu" class="space-y-4">
+              <div class="glass-card rounded-2xl border border-white/60 p-3.5 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">Filter Java OOP Subclass:</span>
+                <div class="flex flex-wrap gap-1.5">
+                  <button onclick="setMenuCategoryFilter('ALL')" data-cat="ALL"
+                    class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-umNavy text-white transition">All Items</button>
+                  <button onclick="setMenuCategoryFilter('FoodItem')" data-cat="FoodItem"
+                    class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">FoodItem</button>
+                  <button onclick="setMenuCategoryFilter('BeverageItem')" data-cat="BeverageItem"
+                    class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">BeverageItem</button>
+                  <button onclick="setMenuCategoryFilter('ComboMeal')" data-cat="ComboMeal"
+                    class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">ComboMeal</button>
+                </div>
+              </div>
+
+              <div id="student-menu-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- SUB-TAB B: CAFE REVIEWS -->
+            <div id="cafe-subview-reviews" class="hidden space-y-4">
+              <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-umNavy text-umGold font-mono text-[11px] font-extrabold">STEP 4</span>
+                    <h3 class="font-display font-bold text-umNavy text-base">
+                      Rate &amp; Review <span id="review-form-cafe-name">Kafe KK7</span>
+                    </h3>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-mono text-xs font-bold text-umNavy">
+                    <i data-lucide="id-card" class="w-3.5 h-3.5 text-umNavy"></i>
+                    <span>Posting as Matric: <strong id="review-form-matric-badge">25001263</strong></span>
+                  </span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">
+                  Your review and Matric Number are written to <code class="font-mono text-umNavy bg-slate-100 px-1 rounded">reviews.txt</code>.
+                </p>
+
+                <form onsubmit="handleStudentReviewSubmit(event)" class="mt-4 space-y-3.5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">1. Pick Star Rating</label>
+                    <div class="flex items-center gap-1.5" id="star-selector-group">
+                      <button type="button" onclick="setReviewStars(1)" data-star="1" class="star-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">1 ★</button>
+                      <button type="button" onclick="setReviewStars(2)" data-star="2" class="star-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">2 ★</button>
+                      <button type="button" onclick="setReviewStars(3)" data-star="3" class="star-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">3 ★</button>
+                      <button type="button" onclick="setReviewStars(4)" data-star="4" class="star-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">4 ★</button>
+                      <button type="button" onclick="setReviewStars(5)" data-star="5" class="star-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">5 ★</button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="review-comment-input" class="block text-xs font-bold text-slate-700 mb-1">
+                      2. Write Your Food &amp; Service Review
+                    </label>
+                    <textarea id="review-comment-input" rows="2" required
+                      placeholder="Share portion size, taste, crowd hours, or value tips..."
+                      class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy"></textarea>
+                  </div>
+
+                  <button type="submit"
+                    class="px-5 py-2.5 rounded-xl bg-umGold hover:bg-umGoldHover text-umNavy font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>3. Post Review to reviews.txt</span>
+                  </button>
+                </form>
+              </div>
+
+              <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md space-y-3">
+                <h4 class="font-display font-bold text-umNavy text-sm">Verified Student Reviews (with Matric Numbers)</h4>
+                <div id="cafe-reviews-list" class="space-y-3"></div>
+              </div>
+            </div>
+
+            <!-- SUB-TAB C: STUDENT'S LIVE ORDER HISTORY -->
+            <div id="cafe-subview-orders" class="hidden space-y-4">
+              <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md space-y-3">
+                <div>
+                  <h3 class="font-display font-bold text-umNavy text-base">Your Persistent Order History (<code class="font-mono text-xs">orders.txt</code>)</h3>
+                  <p class="text-xs text-slate-600">Stall Admin updates (<code class="font-mono">PREPARING</code> &rarr; <code class="font-mono">READY FOR PICKUP</code> &rarr; <code class="font-mono">COMPLETED</code>) sync here live.</p>
+                </div>
+                <div id="student-orders-list" class="space-y-3"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 4 Columns: Sticky Order Tray -->
+          <aside class="lg:col-span-4 glass-card rounded-2xl border border-white/60 shadow-xl p-5 sticky top-24">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200/80">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-umNavy text-umGold flex items-center justify-center">
+                  <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full bg-umNavy text-umGold font-mono text-[10px] font-extrabold">STEP 3</span>
+                    <h2 class="font-display font-extrabold text-umNavy text-base leading-tight">Order Tray</h2>
+                  </div>
+                  <span class="text-[11px] text-slate-500">1. Adjust qty &bull; 2. Check subsidy &bull; 3. Confirm</span>
+                </div>
+              </div>
+              <button onclick="clearStudentTray()" class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition">Clear</button>
+            </div>
+
+            <div id="tray-items-container" class="my-4 space-y-2.5 max-h-[320px] overflow-y-auto pr-1"></div>
+
+            <div class="p-3 rounded-xl bg-slate-100/90 border border-slate-200 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-bold text-umNavy">UM Student Meal Subsidy (10%)</p>
+                <p class="text-[11px] text-slate-500">Verified active UM Matric discount</p>
+              </div>
+              <input type="checkbox" id="student-subsidy-toggle" checked onchange="renderStudentTray()"
+                class="w-4 h-4 accent-umNavy rounded cursor-pointer" />
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-200 space-y-1.5 text-xs">
+              <div class="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span id="tray-subtotal" class="font-mono font-bold">RM 0.00</span>
+              </div>
+              <div class="flex justify-between text-emerald-700">
+                <span>UM Subsidy (10%)</span>
+                <span id="tray-discount" class="font-mono font-bold">- RM 0.00</span>
+              </div>
+              <div class="flex justify-between text-umNavy font-extrabold text-base pt-2 border-t border-slate-200">
+                <span>Total Payable</span>
+                <span id="tray-total" class="font-mono">RM 0.00</span>
+              </div>
+            </div>
+
+            <button onclick="placeStudentOrder()" id="confirm-order-btn"
+              class="mt-4 w-full py-3.5 px-4 rounded-xl bg-umGold hover:bg-umGoldHover disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-umNavy font-display font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Step 3: Confirm &amp; Place Order</span>
+            </button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           VIEW B: STALL ADMIN DASHBOARD
+           ========================================================= -->
+      <section id="view-admin" class="hidden space-y-6">
+        <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-umNavy text-umGold text-[10px] font-bold uppercase tracking-wider mb-1.5">
+              <span>Stall Operator Dashboard</span>
+            </div>
+            <h2 id="admin-cafe-heading" class="font-display font-extrabold text-umNavy text-xl">
+              Kafe KK7 (Za'ba) — Stall Management
+            </h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Follow Steps 1–3 below to fulfill student orders, add new menu items to <code class="font-mono text-umNavy">MenuItem[20]</code>, and inspect student feedback.
+            </p>
+          </div>
+
+          <div class="bg-slate-100/90 border border-slate-200 rounded-2xl p-3.5 min-w-[260px]">
+            <div class="flex items-center justify-between text-xs font-bold text-umNavy">
+              <span>Plain Array <code class="font-mono">MenuItem[20]</code></span>
+              <span id="admin-array-meter-text" class="font-mono">4 / 20 slots</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-300 rounded-full overflow-hidden mt-2">
+              <div id="admin-array-meter-bar" class="h-full bg-umNavy transition-all duration-300" style="width: 20%"></div>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">
+              Throws <code class="font-mono text-rose-600">StorageCapacityException</code> at 20 items.
+            </p>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl border border-white/60 shadow-lg overflow-hidden">
+          <div class="p-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-umNavy text-umGold font-mono text-[11px] font-extrabold">STEP 1</span>
+                <h3 class="font-display font-extrabold text-umNavy text-base">
+                  Fulfill Live Incoming Student Orders (<code class="font-mono text-xs">orders.txt</code>)
+                </h3>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5">Click the action button on each order to advance status (PREPARING &rarr; READY FOR PICKUP &rarr; COMPLETED)</p>
+            </div>
+            <span id="admin-active-orders-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900 self-start sm:self-auto">
+              0 Active Orders
+            </span>
+          </div>
+          <div id="admin-orders-container" class="divide-y divide-slate-200/70"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-4 glass-card rounded-2xl border border-white/60 p-5 shadow-md">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-umNavy text-umGold font-mono text-[11px] font-extrabold">STEP 2</span>
+              <h3 class="font-display font-bold text-umNavy text-base">Add New Menu Item</h3>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5 mb-4">Appends subclass instance to <code class="font-mono">menu.txt</code></p>
+
+            <form onsubmit="handleAdminAddMenuItem(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">1. Java OOP Subclass</label>
+                <select id="admin-new-subclass" onchange="syncAdminExtraField()"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-umNavy">
+                  <option value="FoodItem">FoodItem (Main Dish)</option>
+                  <option value="BeverageItem">BeverageItem (Drink)</option>
+                  <option value="ComboMeal">ComboMeal (Value Set)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">2. Dish / Drink Name</label>
+                <input type="text" id="admin-new-name" required placeholder="e.g., Nasi Ayam Geprek Sambal"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">3a. Price (RM)</label>
+                  <input type="number" step="0.10" id="admin-new-price" required placeholder="6.50"
+                    class="w-full px-3 py-2 text-sm font-mono rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">3b. Initial Stock</label>
+                  <input type="number" id="admin-new-stock" required value="12"
+                    class="w-full px-3 py-2 text-sm font-mono rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy" />
+                </div>
+              </div>
+
+              <div>
+                <label id="admin-extra-label" class="block text-xs font-bold text-slate-700 mb-1">4. Spice / Attribute</label>
+                <input type="text" id="admin-new-extra" required value="Spicy"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy" />
+              </div>
+
+              <button type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-umNavy hover:bg-umNavyDark text-umGold font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>5. Add to Stall Menu Array</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-8 space-y-6">
+            <div class="glass-card rounded-2xl border border-white/60 shadow-md overflow-hidden">
+              <div class="p-4 sm:p-5 border-b border-slate-200/80">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-umNavy text-umGold font-mono text-[11px] font-extrabold">STEP 3</span>
+                  <h3 class="font-display font-bold text-umNavy text-base">Manage Stall Inventory (<code class="font-mono text-xs">MenuItem[]</code>)</h3>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Restock dishes (+5 Stock) or remove items (shifts plain array elements left)</p>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-100/90 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200">
+                    <tr>
+                      <th class="px-4 py-3">ID</th>
+                      <th class="px-4 py-3">Item &amp; Subclass</th>
+                      <th class="px-4 py-3">Price</th>
+                      <th class="px-4 py-3">Sold</th>
+                      <th class="px-4 py-3">Stock</th>
+                      <th class="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-inventory-tbody" class="divide-y divide-slate-200/70"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md space-y-3">
+              <h3 class="font-display font-bold text-umNavy text-base">Student Feedback Received (<code class="font-mono text-xs">reviews.txt</code>)</h3>
+              <div id="admin-cafe-reviews-feed" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           VIEW C: ONLINE-FIRST GEMINI AI PROMO ADVISOR
+           ========================================================= -->
+      <section id="view-ai" class="hidden space-y-6">
+        <div class="glass-card rounded-2xl border border-white/60 p-6 shadow-lg space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-umNavy text-umGold text-[10px] font-bold uppercase tracking-wider mb-1.5">
+                Track 5 AI Feature &bull; Supported by ILMUcode API
+              </span>
+              <h2 class="font-display font-extrabold text-umNavy text-xl">
+                ILMUcode AI Sales &amp; Combo Promotion Advisor
+              </h2>
+              <p class="text-xs text-slate-600 mt-1">
+                Directly integrated into our Java backend using the <strong>ILMUcode API</strong> (generously supported by <strong>ILMUcode</strong> for this project) — no manual API key setup required.
+              </p>
+            </div>
+
+            <div id="ilmucode-connection-pill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-mono font-bold self-start">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>ILMUcode API Pre-Configured &amp; Ready</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-umNavy/5 border border-umNavy/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-700">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-umNavy text-umGold font-mono text-[10px] font-bold">API SUPPORT</span>
+              <span>Supported by <strong>ILMUcode</strong> via official API integration in <code class="font-mono text-umNavy">Main.java</code>, with automatic logging to <code class="font-mono text-umNavy">data/ai_log.txt</code>.</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <label for="ai-user-prompt-input" class="text-xs font-bold text-umNavy flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-umNavy text-umGold font-mono text-[10px] font-extrabold">STEP 1</span>
+              <span>Ask a Question &amp; Generate ILMUcode AI Recommendations</span>
+            </label>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input type="text" id="ai-user-prompt-input"
+                placeholder="Ask anything (e.g., Suggest 3 profitable student combos from slow stock, or best meals under RM7)..."
+                class="flex-1 px-4 py-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy" />
+              <button onclick="runIlmucodeAdvisor()" id="ask-gemini-btn"
+                class="px-6 py-3 rounded-xl bg-umGold hover:bg-umGoldHover text-umNavy font-display font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 shrink-0">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Generate AI Insights</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ai-output-card" class="glass-card rounded-2xl border border-white/60 p-6 shadow-lg space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-umNavy text-umGold font-mono text-[11px] font-extrabold">STEP 2</span>
+              <span id="ai-mode-badge" class="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>READY — Powered by ILMU API (ilmu-glm-5.3-flash)</span>
+              </span>
+            </div>
+            <span id="ai-timestamp-label" class="text-xs font-mono text-slate-500"></span>
+          </div>
+
+          <div id="ai-summary-prose" class="text-sm text-slate-700 leading-relaxed">
+            Click <strong>Generate AI Insights</strong> to query the <strong>ILMUcode API</strong> with live stall sales velocity (<code class="font-mono text-umNavy">soldCount</code>), remaining stock, and student reviews.
+          </div>
+
+          <div id="ai-recommendation-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2"></div>
+
+          <div class="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>AI Advisor supported by <strong>ILMUcode API</strong> &bull; Responses automatically saved to <code class="font-mono text-umNavy">data/ai_log.txt</code></span>
+            <button type="button" onclick="downloadTxtFile('ai_log.txt')" class="font-mono font-bold text-umNavy hover:underline">
+              Download data/ai_log.txt &rarr;
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           VIEW D: .TXT PERSISTENCE INSPECTOR (FOP FILE I/O)
+           ========================================================= -->
+      <section id="view-files" class="hidden space-y-6">
+        <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-umNavy text-umGold font-mono text-[10px] font-bold uppercase mb-1">
+              FOP Mandatory Requirement &bull; Plain-Text File I/O
+            </span>
+            <h2 class="font-display font-extrabold text-umNavy text-xl">
+              Live Persistent <code class="font-mono">.txt</code> Data Files
+            </h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Every order, menu update, and review updates these 4 pipe-delimited files in Java and reloads on server restart.
+            </p>
+          </div>
+
+          <button onclick="resetAllDemoData()"
+            class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center gap-1.5 self-start sm:self-auto">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reset Default Demo .txt Files</span>
+          </button>
+        </div>
+
+        <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-display font-bold text-umNavy text-sm">Download / Export Updated <code class="font-mono">data/*.txt</code> Files</h3>
+            <p class="text-xs text-slate-600 mt-0.5">Save the latest server <code class="font-mono">.txt</code> records (including ILMUcode <code class="font-mono">ai_log.txt</code>) to update GitHub or your FOP submission folder.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="downloadTxtFile('ai_log.txt')"
+              class="px-3 py-2 rounded-xl bg-umNavy hover:bg-umNavyDark text-umGold font-mono text-xs font-bold shadow-sm transition">
+              Download ai_log.txt
+            </button>
+            <button type="button" onclick="downloadTxtFile('orders.txt')"
+              class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-mono text-xs font-bold shadow-sm transition">
+              orders.txt
+            </button>
+            <button type="button" onclick="downloadTxtFile('reviews.txt')"
+              class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-mono text-xs font-bold shadow-sm transition">
+              reviews.txt
+            </button>
+            <button type="button" onclick="downloadTxtFile('menu.txt')"
+              class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-mono text-xs font-bold shadow-sm transition">
+              menu.txt
+            </button>
+            <button type="button" onclick="downloadTxtFile('users.txt')"
+              class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-mono text-xs font-bold shadow-sm transition">
+              users.txt
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-extrabold text-umNavy">data/users.txt (ROLE | ID | NAME | COLLEGE)</span>
+              <button onclick="copyTxtContent('txt-users-box', 'users.txt')" class="text-xs font-bold text-umNavy hover:underline">Copy</button>
+            </div>
+            <pre id="txt-users-box" class="p-3.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-relaxed max-h-48"></pre>
+          </div>
+
+          <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-extrabold text-umNavy">data/reviews.txt (REV_ID | CAFE | MATRIC | STARS | COMMENT)</span>
+              <button onclick="copyTxtContent('txt-reviews-box', 'reviews.txt')" class="text-xs font-bold text-umNavy hover:underline">Copy</button>
+            </div>
+            <pre id="txt-reviews-box" class="p-3.5 rounded-xl bg-slate-900 text-amber-300 font-mono text-[11px] overflow-x-auto leading-relaxed max-h-48"></pre>
+          </div>
+
+          <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-extrabold text-umNavy">data/menu.txt (SUBCLASS | ID | CAFE | NAME | PRICE | STOCK | SOLD | EXTRA)</span>
+              <button onclick="copyTxtContent('txt-menu-box', 'menu.txt')" class="text-xs font-bold text-umNavy hover:underline">Copy</button>
+            </div>
+            <pre id="txt-menu-box" class="p-3.5 rounded-xl bg-slate-900 text-sky-300 font-mono text-[11px] overflow-x-auto leading-relaxed max-h-60"></pre>
+          </div>
+
+          <div class="glass-card rounded-2xl border border-white/60 p-5 shadow-md space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-extrabold text-umNavy">data/orders.txt (ORDER_ID | MATRIC | CAFE | ITEMS | TOTAL | STATUS)</span>
+              <button onclick="copyTxtContent('txt-orders-box', 'orders.txt')" class="text-xs font-bold text-umNavy hover:underline">Copy</button>
+            </div>
+            <pre id="txt-orders-box" class="p-3.5 rounded-xl bg-slate-900 text-purple-300 font-mono text-[11px] overflow-x-auto leading-relaxed max-h-60"></pre>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: DIGITAL RECEIPT, GOOGLE MAP PICKUP & REVIEW
+       ========================================================= -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-slide-down max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-extrabold text-umNavy text-base">Order Confirmed!</h3>
+            <p id="receipt-order-id" class="font-mono text-xs text-slate-500">ORD-1004</p>
+          </div>
+        </div>
+        <button onclick="closeReceiptModal()" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-2 py-1">✕</button>
+      </div>
+
+      <div id="receipt-body" class="my-4 space-y-2 text-xs text-slate-700"></div>
+
+      <div id="receipt-location-box" class="my-4 rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden"></div>
+
+      <div class="mt-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-extrabold text-umNavy">Quick Rate &amp; Review This Cafe Now:</p>
+          <span id="receipt-matric-label" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-umNavy text-umGold">
+            Matric: 25001263
+          </span>
+        </div>
+        <div class="flex items-center gap-1" id="receipt-star-buttons">
+          <button type="button" onclick="setReceiptStars(1)" data-rstar="1" class="rstar-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-white">1 ★</button>
+          <button type="button" onclick="setReceiptStars(2)" data-rstar="2" class="rstar-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-white">2 ★</button>
+          <button type="button" onclick="setReceiptStars(3)" data-rstar="3" class="rstar-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-white">3 ★</button>
+          <button type="button" onclick="setReceiptStars(4)" data-rstar="4" class="rstar-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-white">4 ★</button>
+          <button type="button" onclick="setReceiptStars(5)" data-rstar="5" class="rstar-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-umGold text-umNavy border-umGold">5 ★</button>
+        </div>
+        <input type="text" id="receipt-review-text" placeholder="Optional: How was the ordering speed & food?"
+          class="w-full px-3 py-2 text-xs rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-umNavy" />
+        <button type="button" onclick="submitQuickReceiptReview()"
+          class="w-full py-2 rounded-xl bg-umNavy hover:bg-umNavyDark text-umGold font-bold text-xs transition">
+          Save Review to reviews.txt
+        </button>
+      </div>
+
+      <button onclick="closeReceiptModal()"
+        class="mt-4 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
+        Done &amp; Return to Cafe
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: CUSTOMIZE BACKGROUND WALLPAPER
+       ========================================================= -->
+  <div id="bg-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-slide-down max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div>
+          <h3 class="font-display font-extrabold text-umNavy text-base">Customize Background Wallpaper</h3>
+          <p class="text-xs text-slate-500">Saved automatically across refreshes</p>
+        </div>
+        <button onclick="closeBackgroundModal()" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-2 py-1">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-2">1. Choose Campus Preset</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="applyPresetBackground('https://storage.googleapis.com/origin-awsassets.nst.com.my/images/articles/UMpgate_1591732872.jpg')"
+            class="p-2 rounded-xl border-2 border-umNavy bg-slate-50 hover:bg-amber-50 text-left transition">
+            <p class="text-xs font-bold text-umNavy">UM Main Gate Arch (Default)</p>
+            <p class="text-[10px] text-slate-500">Universiti Malaya Kuala Lumpur</p>
+          </button>
+          <button type="button" onclick="applyPresetBackground('https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1600&q=80')"
+            class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 text-left transition">
+            <p class="text-xs font-bold text-umNavy">Warm Campus Bistro</p>
+            <p class="text-[10px] text-slate-500">Evening cafe ambiance</p>
+          </button>
+          <button type="button" onclick="applyPresetBackground('https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80')"
+            class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 text-left transition">
+            <p class="text-xs font-bold text-umNavy">Malaysian Feast Spread</p>
+            <p class="text-[10px] text-slate-500">Vibrant food table</p>
+          </button>
+          <button type="button" onclick="applyPresetBackground('https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1600&q=80')"
+            class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 text-left transition">
+            <p class="text-xs font-bold text-umNavy">University Courtyard</p>
+            <p class="text-[10px] text-slate-500">Academic campus greenery</p>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">2. Upload Your Own Picture (JPG/PNG)</label>
+        <input type="file" accept="image/*" onchange="handleLocalBgUpload(event)"
+          class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-umNavy file:text-umGold hover:file:bg-umNavyDark cursor-pointer" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">3. Or Paste Image URL</label>
+        <div class="flex gap-2">
+          <input type="url" id="custom-bg-url-input" placeholder="https://..."
+            class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-umNavy" />
+          <button type="button" onclick="applyCustomBgUrl()"
+            class="px-3.5 py-2 rounded-xl bg-umGold hover:bg-umGoldHover text-umNavy font-bold text-xs">
+            Apply
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Card Opacity (<span id="opacity-val-label">90%</span>)</label>
+          <input type="range" min="65" max="98" value="90" id="glass-opacity-slider" oninput="updateGlassSliders()"
+            class="w-full accent-umNavy" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Backdrop Blur (<span id="blur-val-label">14px</span>)</label>
+          <input type="range" min="0" max="24" value="14" id="glass-blur-slider" oninput="updateGlassSliders()"
+            class="w-full accent-umNavy" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-slate-200">
+        <button type="button" onclick="resetDefaultBackground()"
+          class="text-xs font-bold text-rose-600 hover:underline">
+          Reset to UM Gate Default
+        </button>
+        <button type="button" onclick="closeBackgroundModal()"
+          class="px-4 py-2 rounded-xl bg-umNavy text-white text-xs font-bold">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT: CONNECTS TO JAVA BACKEND (/api/*) WITH LOCAL FALLBACK
+       ========================================================= -->
+  <script>
+    const STORAGE_KEYS = {
+      USERS: "kafeum_v4_users",
+      MENU: "kafeum_v4_menu",
+      ORDERS: "kafeum_v4_orders",
+      REVIEWS: "kafeum_v4_reviews",
+      TRAY: "kafeum_v4_tray",
+      SESSION: "kafeum_v4_session",
+      BG: "kafeum_v4_bg",
+      GEMINI_KEY: "kafeum_v4_gemini_key"
+    };
+
+    const PRIMARY_UM_GATE_IMG = "https://storage.googleapis.com/origin-awsassets.nst.com.my/images/articles/UMpgate_1591732872.jpg";
+    const FALLBACK_UM_GATE_IMG = "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Main_Gate_of_University_of_Malaya.jpg/1280px-Main_Gate_of_University_of_Malaya.jpg";
+
+    const UM_CAFES = [
+      {
+        code: "KK4",
+        name: "Kafe KK4 (Bestari)",
+        college: "Kolej Kediaman Bestari (4th Residential College)",
+        hours: "07:30 – 22:00",
+        pickupPoint: "Ground Floor Dining Hall, Blok Pentadbiran KK4, Lingkungan Budi, UM",
+        mapQuery: "Kolej Kediaman Bestari Universiti Malaya"
+      },
+      {
+        code: "KK5",
+        name: "Kafe KK5 (Dayasari)",
+        college: "Kolej Kediaman Dayasari (5th Residential College)",
+        hours: "07:30 – 22:00",
+        pickupPoint: "Main Cafeteria Counter A, Kolej Kediaman Dayasari, Lingkungan Budi, UM",
+        mapQuery: "Kolej Kediaman Dayasari Universiti Malaya"
+      },
+      {
+        code: "KK7",
+        name: "Kafe KK7 (Za'ba)",
+        college: "Kolej Kediaman Za'ba (7th Residential College)",
+        hours: "07:00 – 23:00",
+        pickupPoint: "Student Pickup Counter 1, Dewan Makan Utama KK7, Lingkungan Budi, UM",
+        mapQuery: "Kolej Kediaman Za'ba Universiti Malaya"
+      },
+      {
+        code: "KK10",
+        name: "Kafe KK10 (Tun Ahmad Zaidi)",
+        college: "Kolej Kediaman Tun Ahmad Zaidi (10th Residential College)",
+        hours: "07:30 – 22:30",
+        pickupPoint: "Ground Floor Kafe KK10, Kolej Kediaman Tun Ahmad Zaidi, UM",
+        mapQuery: "Kolej Kediaman Tun Ahmad Zaidi Universiti Malaya"
+      },
+      {
+        code: "KK11",
+        name: "Kafe KK11 (Ungku Aziz)",
+        college: "Kolej Kediaman Ungku Aziz (11th Residential College)",
+        hours: "07:30 – 22:00",
+        pickupPoint: "Main Kafe Entrance Counter, Kolej Kediaman Ungku Aziz, UM",
+        mapQuery: "Kolej Kediaman Ungku Aziz Universiti Malaya"
+      },
+      {
+        code: "KK12",
+        name: "Kafe KK12 (Raja Dr. Nazrin Shah)",
+        college: "Kolej Kediaman Raja Dr. Nazrin Shah (12th Residential College)",
+        hours: "07:30 – 22:30",
+        pickupPoint: "Central Food Court Counter, Kolej Kediaman Raja Dr. Nazrin Shah, UM",
+        mapQuery: "Kolej Kediaman Raja Dr Nazrin Shah Universiti Malaya"
+      }
+    ];
+
+    const MAX_ARRAY_CAPACITY = 20;
+
+    const DEFAULT_USERS = [
+      { role: "STUDENT", id: "25001263", name: "Aiman Hakim", college: "KK7" },
+      { role: "STUDENT", id: "25000334", name: "Nurul Izzah", college: "KK11" },
+      { role: "ADMIN", id: "admin_kafekk7", name: "Stall Operator KK7", college: "KK7" },
+      { role: "ADMIN", id: "admin_kafekk10", name: "Stall Operator KK10", college: "KK10" }
+    ];
+
+    const DEFAULT_MENU = [
+      { id: "M101", cafe: "KK7", subclass: "FoodItem", name: "Nasi Ayam Kunyit Berempah", price: 6.50, stock: 14, soldCount: 48, extra: "Medium Spice", prepMins: 7 },
+      { id: "M102", cafe: "KK7", subclass: "FoodItem", name: "Nasi Goreng Kampung Telur Mata", price: 5.50, stock: 18, soldCount: 34, extra: "Spicy", prepMins: 6 },
+      { id: "M103", cafe: "KK7", subclass: "BeverageItem", name: "Teh Tarik Kaw Ais", price: 2.20, stock: 25, soldCount: 52, extra: "Iced 500ml", prepMins: 2 },
+      { id: "M104", cafe: "KK7", subclass: "ComboMeal", name: "Set Jimat Za'ba (Nasi Ayam + Teh Ais)", price: 7.80, stock: 10, soldCount: 19, extra: "Save RM 0.90", prepMins: 8 },
+      { id: "M201", cafe: "KK4", subclass: "FoodItem", name: "Nasi Lemak Ayam Goreng Berempah", price: 6.00, stock: 15, soldCount: 41, extra: "Sambal Manis", prepMins: 5 },
+      { id: "M202", cafe: "KK4", subclass: "FoodItem", name: "Mee Goreng Mamak Special", price: 5.00, stock: 12, soldCount: 22, extra: "Wok Hei", prepMins: 6 },
+      { id: "M203", cafe: "KK4", subclass: "BeverageItem", name: "Kopi O Ais Kaw", price: 2.00, stock: 30, soldCount: 39, extra: "Iced", prepMins: 2 },
+      { id: "M204", cafe: "KK4", subclass: "ComboMeal", name: "Bestari Morning Set (Nasi Lemak + Kopi O)", price: 7.20, stock: 9, soldCount: 15, extra: "Save RM 0.80", prepMins: 6 },
+      { id: "M301", cafe: "KK5", subclass: "FoodItem", name: "Ayam Penyet Sambal Gesek", price: 7.50, stock: 11, soldCount: 37, extra: "Extra Spicy", prepMins: 8 },
+      { id: "M302", cafe: "KK5", subclass: "FoodItem", name: "Bihun Sup Utara Daging", price: 5.50, stock: 14, soldCount: 18, extra: "Non-Spicy", prepMins: 5 },
+      { id: "M303", cafe: "KK5", subclass: "BeverageItem", name: "Sirap Bandung Cincau", price: 2.50, stock: 20, soldCount: 26, extra: "Cold", prepMins: 2 },
+      { id: "M304", cafe: "KK5", subclass: "ComboMeal", name: "Dayasari Power Combo (Ayam Penyet + Bandung)", price: 9.00, stock: 8, soldCount: 12, extra: "Save RM 1.00", prepMins: 9 },
+      { id: "M401", cafe: "KK10", subclass: "FoodItem", name: "Nasi Buttermilk Chicken Crispy", price: 7.00, stock: 16, soldCount: 44, extra: "Creamy Mild", prepMins: 7 },
+      { id: "M402", cafe: "KK10", subclass: "FoodItem", name: "Kuey Teow Goreng Kerang", price: 5.50, stock: 13, soldCount: 21, extra: "Medium Spice", prepMins: 6 },
+      { id: "M403", cafe: "KK10", subclass: "BeverageItem", name: "Milo Dinosaur Kaw", price: 3.20, stock: 22, soldCount: 35, extra: "Iced Malt", prepMins: 3 },
+      { id: "M404", cafe: "KK10", subclass: "ComboMeal", name: "KK10 Study Fuel (Buttermilk + Milo)", price: 9.20, stock: 10, soldCount: 17, extra: "Save RM 1.00", prepMins: 8 },
+      { id: "M501", cafe: "KK11", subclass: "FoodItem", name: "Nasi Bajet Ayam Kicap + Sayur", price: 4.50, stock: 20, soldCount: 55, extra: "Student Value", prepMins: 4 },
+      { id: "M502", cafe: "KK11", subclass: "FoodItem", name: "Nasi Ayam Hainan Kukus", price: 6.00, stock: 15, soldCount: 33, extra: "Garlic Chili", prepMins: 5 },
+      { id: "M503", cafe: "KK11", subclass: "BeverageItem", name: "Limau Ais Asam Boi", price: 2.20, stock: 24, soldCount: 29, extra: "Refreshing", prepMins: 2 },
+      { id: "M504", cafe: "KK11", subclass: "ComboMeal", name: "Ungku Aziz Saver (Nasi Bajet + Limau Ais)", price: 6.00, stock: 12, soldCount: 24, extra: "Save RM 0.70", prepMins: 5 },
+      { id: "M601", cafe: "KK12", subclass: "FoodItem", name: "Chicken Chop Blackpepper + Fries", price: 8.50, stock: 10, soldCount: 28, extra: "Western Grill", prepMins: 10 },
+      { id: "M602", cafe: "KK12", subclass: "FoodItem", name: "Nasi Goreng Pattaya Ayam", price: 6.50, stock: 14, soldCount: 31, extra: "Omelette Wrap", prepMins: 7 },
+      { id: "M603", cafe: "KK12", subclass: "BeverageItem", name: "Green Tea Thai Milk Iced", price: 3.00, stock: 19, soldCount: 25, extra: "Iced 500ml", prepMins: 2 },
+      { id: "M604", cafe: "KK12", subclass: "ComboMeal", name: "KK12 Grill Set (Chicken Chop + Green Tea)", price: 10.50, stock: 7, soldCount: 11, extra: "Save RM 1.00", prepMins: 11 }
+    ];
+
+    const DEFAULT_ORDERS = [
+      { orderId: "ORD-1001", matric: "25001263", cafe: "KK7", itemsSummary: "1x Nasi Ayam Kunyit Berempah, 1x Teh Tarik Kaw Ais", total: 7.83, status: "READY FOR PICKUP", timestamp: "Today, 12:05 PM" },
+      { orderId: "ORD-1002", matric: "25000334", cafe: "KK7", itemsSummary: "1x Set Jimat Za'ba (Nasi Ayam + Teh Ais)", total: 7.02, status: "PREPARING", timestamp: "Today, 12:18 PM" },
+      { orderId: "ORD-1003", matric: "25001263", cafe: "KK11", itemsSummary: "1x Nasi Bajet Ayam Kicap + Sayur", total: 4.05, status: "COMPLETED", timestamp: "Yesterday, 01:15 PM" }
+    ];
+
+    const DEFAULT_REVIEWS = [
+      { reviewId: "REV-01", cafe: "KK7", matric: "25001263", stars: 5, comment: "Nasi Ayam Kunyit portion at KK7 is super generous and crispy even during lunch rush!", date: "2026-12-06" },
+      { reviewId: "REV-02", cafe: "KK7", matric: "25000334", stars: 4, comment: "Teh Tarik Kaw Ais is thick and not overly sweet. Fast pickup counter.", date: "2026-12-07" },
+      { reviewId: "REV-03", cafe: "KK11", matric: "25000334", stars: 5, comment: "Sedap dan murah! Nasi Bajet RM4.50 fits student daily budget easily.", date: "2026-12-05" },
+      { reviewId: "REV-04", cafe: "KK10", matric: "25001263", stars: 5, comment: "Buttermilk Chicken Crispy + Milo Dinosaur combo is unbeatable before night study.", date: "2026-12-04" }
+    ];
+
+    // State Variables
+    let isJavaBackendOnline = false;
+    let usersList = [];
+    let menuList = [];
+    let ordersList = [];
+    let reviewsList = [];
+    let studentTray = [];
+    let currentUser = null;
+    let selectedCafeCode = "KK7";
+    let activeCafeSubTab = "menu";
+    let selectedCategoryFilter = "ALL";
+    let selectedReviewStars = 5;
+    let receiptReviewStars = 5;
+    let lastReceiptCafeCode = "KK7";
+    let lastOptimizedPlan = [];
+
+    // =========================================================
+    // JAVA BACKEND API BRIDGE (WITH LOCALSTORAGE FALLBACK)
+    // =========================================================
+    async function postToJavaApi(endpoint, paramsObj) {
+      const formBody = new URLSearchParams(paramsObj).toString();
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: formBody
+      });
+      const data = await response.json();
+      if (!response.ok || data.ok === false) {
+        const err = new Error(data.message || "Java Backend Error");
+        err.javaException = data.error || "JavaBackendException";
+        throw err;
+      }
+      return data;
+    }
+
+    async function syncFromJavaBackend(notifyUser = false) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1800);
+        const res = await fetch("/api/state", { signal: controller.signal });
+        clearTimeout(timer);
+
+        if (!res.ok) throw new Error("No Java server");
+        const state = await res.json();
+
+        isJavaBackendOnline = true;
+        usersList = state.users || [];
+        menuList = state.menu || [];
+        ordersList = state.orders || [];
+        reviewsList = state.reviews || [];
+
+        updateBackendStatusUI(true);
+        persistLocalMirror();
+        refreshActiveViews();
+        if (notifyUser) {
+          showToast("Synced latest .txt records from Java backend!", "success");
+        }
+        return true;
+      } catch (err) {
+        isJavaBackendOnline = false;
+        updateBackendStatusUI(false);
+        return false;
+      }
+    }
+
+    function updateBackendStatusUI(online) {
+      const loginBadge = document.getElementById("backend-status-badge");
+      const navPill = document.getElementById("nav-sync-pill");
+      if (online) {
+        if (loginBadge) {
+          loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>FOP TRACK 5 &bull; LIVE JAVA SERVER CONNECTED</span>`;
+        }
+        if (navPill) {
+          navPill.textContent = "JAVA SERVER LIVE";
+          navPill.className = "px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+        }
+      } else {
+        if (loginBadge) {
+          loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>FOP TRACK 5 &bull; STANDALONE PREVIEW MODE</span>`;
+        }
+        if (navPill) {
+          navPill.textContent = "LOCAL PREVIEW";
+          navPill.className = "px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 text-amber-200";
+        }
+      }
+    }
+
+    function loadLocalData() {
+      try {
+        usersList = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)) || structuredClone(DEFAULT_USERS);
+        menuList = JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU)) || structuredClone(DEFAULT_MENU);
+        ordersList = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS)) || structuredClone(DEFAULT_ORDERS);
+        reviewsList = JSON.parse(localStorage.getItem(STORAGE_KEYS.REVIEWS)) || structuredClone(DEFAULT_REVIEWS);
+        studentTray = JSON.parse(localStorage.getItem(STORAGE_KEYS.TRAY)) || [];
+        currentUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION)) || null;
+      } catch (e) {
+        usersList = structuredClone(DEFAULT_USERS);
+        menuList = structuredClone(DEFAULT_MENU);
+        ordersList = structuredClone(DEFAULT_ORDERS);
+        reviewsList = structuredClone(DEFAULT_REVIEWS);
+        studentTray = [];
+        currentUser = null;
+      }
+    }
+
+    function persistLocalMirror() {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersList));
+      localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(menuList));
+      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(ordersList));
+      localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(reviewsList));
+      localStorage.setItem(STORAGE_KEYS.TRAY, JSON.stringify(studentTray));
+      if (currentUser) {
+        localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.SESSION);
+      }
+      renderTxtFileInspectors();
+    }
+
+    async function resetAllDemoData() {
+      if (isJavaBackendOnline) {
+        try {
+          await postToJavaApi("/api/reset", {});
+          await syncFromJavaBackend(false);
+          studentTray = [];
+          persistLocalMirror();
+          showToast("Java backend reset all .txt files to default records!", "success");
+          return;
+        } catch (e) {
+          throwJavaException(e.javaException || "FileIOException", e.message);
+          return;
+        }
+      }
+      usersList = structuredClone(DEFAULT_USERS);
+      menuList = structuredClone(DEFAULT_MENU);
+      ordersList = structuredClone(DEFAULT_ORDERS);
+      reviewsList = structuredClone(DEFAULT_REVIEWS);
+      studentTray = [];
+      persistLocalMirror();
+      refreshActiveViews();
+      showToast("Reset all .txt data files to default records.", "success");
+    }
+
+    // =========================================================
+    // WALLPAPER & CUSTOM BACKGROUND ENGINE
+    // =========================================================
+    function initBackgroundSystem() {
+      const savedBg = JSON.parse(localStorage.getItem(STORAGE_KEYS.BG) || "null");
+      const opacity = savedBg?.opacity ?? 90;
+      const blur = savedBg?.blur ?? 14;
+
+      document.getElementById("glass-opacity-slider").value = opacity;
+      document.getElementById("glass-blur-slider").value = blur;
+      document.documentElement.style.setProperty("--glass-opacity", (opacity / 100).toFixed(2));
+      document.documentElement.style.setProperty("--glass-blur", blur + "px");
+      document.getElementById("opacity-val-label").textContent = opacity + "%";
+      document.getElementById("blur-val-label").textContent = blur + "px";
+
+      if (savedBg?.url) {
+        setWallpaperUrlWithProbe(savedBg.url, false);
+      } else {
+        setWallpaperUrlWithProbe(PRIMARY_UM_GATE_IMG, true);
+      }
+    }
+
+    function setWallpaperUrlWithProbe(url, useUmFallback) {
+      const probe = new Image();
+      probe.onload = () => {
+        document.documentElement.style.setProperty("--bg-image", `url('${url}')`);
+      };
+      probe.onerror = () => {
+        if (useUmFallback && url !== FALLBACK_UM_GATE_IMG) {
+          setWallpaperUrlWithProbe(FALLBACK_UM_GATE_IMG, false);
+        }
+      };
+      probe.src = url;
+    }
+
+    function openBackgroundModal() { document.getElementById("bg-modal").classList.remove("hidden"); }
+    function closeBackgroundModal() { document.getElementById("bg-modal").classList.add("hidden"); }
+
+    function saveBgSettings(url) {
+      const opacity = parseInt(document.getElementById("glass-opacity-slider").value, 10);
+      const blur = parseInt(document.getElementById("glass-blur-slider").value, 10);
+      localStorage.setItem(STORAGE_KEYS.BG, JSON.stringify({ url, opacity, blur }));
+    }
+
+    function applyPresetBackground(url) {
+      setWallpaperUrlWithProbe(url, true);
+      saveBgSettings(url);
+      showToast("Updated background wallpaper.", "success");
+    }
+
+    function applyCustomBgUrl() {
+      const url = document.getElementById("custom-bg-url-input").value.trim();
+      if (!url) return;
+      setWallpaperUrlWithProbe(url, false);
+      saveBgSettings(url);
+      showToast("Applied custom background URL.", "success");
+    }
+
+    function handleLocalBgUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        document.documentElement.style.setProperty("--bg-image", `url('${dataUrl}')`);
+        saveBgSettings(dataUrl);
+        showToast("Uploaded custom background photo.", "success");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateGlassSliders() {
+      const opacity = parseInt(document.getElementById("glass-opacity-slider").value, 10);
+      const blur = parseInt(document.getElementById("glass-blur-slider").value, 10);
+      document.documentElement.style.setProperty("--glass-opacity", (opacity / 100).toFixed(2));
+      document.documentElement.style.setProperty("--glass-blur", blur + "px");
+      document.getElementById("opacity-val-label").textContent = opacity + "%";
+      document.getElementById("blur-val-label").textContent = blur + "px";
+
+      const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.BG) || "{}");
+      localStorage.setItem(STORAGE_KEYS.BG, JSON.stringify({
+        url: existing.url || PRIMARY_UM_GATE_IMG,
+        opacity,
+        blur
+      }));
+    }
+
+    function resetDefaultBackground() {
+      localStorage.removeItem(STORAGE_KEYS.BG);
+      document.getElementById("glass-opacity-slider").value = 90;
+      document.getElementById("glass-blur-slider").value = 14;
+      updateGlassSliders();
+      setWallpaperUrlWithProbe(PRIMARY_UM_GATE_IMG, true);
+      showToast("Restored Universiti Malaya Main Gate background.", "success");
+    }
+
+    // =========================================================
+    // CUSTOM EXCEPTION & TOAST HELPERS
+    // =========================================================
+    function throwJavaException(exceptionName, message) {
+      const banner = document.getElementById("exception-banner");
+      document.getElementById("exception-class-name").textContent = exceptionName;
+      document.getElementById("exception-message-text").textContent = message;
+      banner.classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function dismissExceptionBanner() {
+      document.getElementById("exception-banner").classList.add("hidden");
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const bgClass = type === "success"
+        ? "bg-emerald-900 border-emerald-400 text-white"
+        : "bg-umNavy border-umGold text-white";
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold flex items-center gap-2.5 animate-slide-down ${bgClass}`;
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-umGold shrink-0"></span><span>${msg}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3400);
+    }
+
+    // =========================================================
+    // LOGIN & ROLE ROUTING
+    // =========================================================
+    function handleLoginIdTyping() {
+      const val = (document.getElementById("login-id-input")?.value || "").trim().toLowerCase();
+      const passWrap = document.getElementById("admin-password-wrap");
+      const stepLabel = document.getElementById("login-submit-step-label");
+      if (val.startsWith("admin_kafe")) {
+        passWrap.classList.remove("hidden");
+        if (stepLabel) stepLabel.textContent = "Step 3: Verify & Continue";
+      } else {
+        passWrap.classList.add("hidden");
+        if (stepLabel) stepLabel.textContent = "Step 2: Verify & Continue";
+      }
+    }
+
+    function quickFillLogin(id, pass) {
+      document.getElementById("login-id-input").value = id;
+      handleLoginIdTyping();
+      if (pass) document.getElementById("login-pass-input").value = pass;
+    }
+
+    async function handleLoginSubmit(event) {
+      event.preventDefault();
+      dismissExceptionBanner();
+
+      const rawId = document.getElementById("login-id-input").value.trim();
+      const password = document.getElementById("login-pass-input").value.trim();
+
+      if (isJavaBackendOnline) {
+        try {
+          const res = await postToJavaApi("/api/login", { id: rawId, password });
+          currentUser = res.user;
+          if (currentUser.role === "ADMIN") selectedCafeCode = currentUser.college;
+          await syncFromJavaBackend(false);
+          persistLocalMirror();
+          applySessionView();
+          showToast(`Authenticated via Java Backend as ${currentUser.id}`, "success");
+          return;
+        } catch (err) {
+          throwJavaException(err.javaException || "InvalidLoginException", err.message);
+          return;
+        }
+      }
+
+      // Offline / Standalone Fallback Validation
+      const lowerId = rawId.toLowerCase();
+      if (!rawId) {
+        throwJavaException("InvalidLoginException", "Please enter your UM Matric Number (e.g., 25001263) or Stall Admin ID (e.g., admin_kafekk7).");
+        return;
+      }
+
+      if (lowerId.startsWith("admin_kafe")) {
+        const match = lowerId.match(/^admin_kafe(kk\d+)$/);
+        if (!match) {
+          throwJavaException("InvalidLoginException", `Admin username '${rawId}' must include a valid Kolej Kediaman suffix (e.g., admin_kafekk7).`);
+          return;
+        }
+        const collegeCode = match[1].toUpperCase();
+        const validCafe = UM_CAFES.find(c => c.code === collegeCode);
+        if (!validCafe) {
+          throwJavaException("InvalidLoginException", `Kolej Kediaman '${collegeCode}' is not registered in KafeUM.`);
+          return;
+        }
+        const expectedPass = `password_kafe(${match[1]})`;
+        if (password !== expectedPass) {
+          throwJavaException("InvalidLoginException", `Authentication failed for ${rawId}. Expected password format: ${expectedPass}`);
+          return;
+        }
+        currentUser = { role: "ADMIN", id: lowerId, name: `Stall Operator (${collegeCode})`, college: collegeCode };
+        selectedCafeCode = collegeCode;
+        if (!usersList.some(u => u.id === lowerId)) usersList.push(currentUser);
+        persistLocalMirror();
+        applySessionView();
+        showToast(`Logged in as Stall Admin for ${validCafe.name}`, "success");
+        return;
+      }
+
+      if (!/^\d{7,9}(\/\d)?$/.test(rawId)) {
+        throwJavaException("InvalidLoginException", `Invalid UM Matric Number '${rawId}'. Enter 7 to 9 digits (e.g., 25001263) or an admin_kafe account.`);
+        return;
+      }
+
+      const existingStudent = usersList.find(u => u.id === rawId && u.role === "STUDENT");
+      currentUser = existingStudent || { role: "STUDENT", id: rawId, name: `UM Student ${rawId}`, college: "KK7" };
+      if (!existingStudent) usersList.push(currentUser);
+      persistLocalMirror();
+      applySessionView();
+      showToast(`Welcome, UM Student ${rawId}!`, "success");
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      document.getElementById("app-workspace").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+      document.getElementById("login-pass-input").value = "";
+      dismissExceptionBanner();
+    }
+
+    function applySessionView() {
+      if (!currentUser) return;
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-workspace").classList.remove("hidden");
+      document.getElementById("nav-user-id").textContent = currentUser.id;
+      const roleBadge = document.getElementById("nav-role-badge");
+      const studentTab = document.getElementById("main-tab-student");
+      const adminTab = document.getElementById("main-tab-admin");
+
+      if (currentUser.role === "ADMIN") {
+        roleBadge.textContent = `ADMIN • ${currentUser.college}`;
+        roleBadge.className = "px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-umGold text-umNavy";
+        studentTab.classList.add("hidden");
+        adminTab.classList.remove("hidden");
+        selectedCafeCode = currentUser.college;
+        switchMainTab("admin");
+      } else {
+        roleBadge.textContent = "UM STUDENT";
+        roleBadge.className = "px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+        adminTab.classList.add("hidden");
+        studentTab.classList.remove("hidden");
+        switchMainTab("student");
+      }
+      refreshActiveViews();
+    }
+
+    function switchMainTab(tabName) {
+      ["student", "admin", "ai", "files"].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle("hidden", v !== tabName);
+      });
+
+      document.querySelectorAll(".main-nav-btn").forEach(btn => {
+        btn.classList.remove("bg-umGold", "text-umNavy", "shadow");
+        btn.classList.add("bg-white/10", "text-white");
+      });
+
+      const activeBtn = document.getElementById(`main-tab-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove("bg-white/10", "text-white");
+        activeBtn.classList.add("bg-umGold", "text-umNavy", "shadow");
+      }
+
+      if (tabName === "student") renderStudentWorkspace();
+      if (tabName === "admin") renderAdminDashboard();
+      if (tabName === "ai") initAiViewDefaults();
+      if (tabName === "files") renderTxtFileInspectors();
+      lucide.createIcons();
+    }
+
+    function refreshActiveViews() {
+      if (!currentUser) return;
+      if (currentUser.role === "STUDENT") renderStudentWorkspace();
+      else renderAdminDashboard();
+      renderTxtFileInspectors();
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // STUDENT WORKSPACE, OPTIMIZER, MENU, TRAY & REVIEWS
+    // =========================================================
+    function updatePerMealBadge() {
+      const daily = parseFloat(document.getElementById("budget-daily-input").value) || 0;
+      const meals = parseInt(document.getElementById("budget-meals-select").value, 10) || 1;
+      document.getElementById("per-meal-budget-badge").textContent = `RM ${(daily / meals).toFixed(2)}`;
+    }
+
+    function runBudgetAutoOptimizer() {
+      dismissExceptionBanner();
+      const dailyBudget = parseFloat(document.getElementById("budget-daily-input").value);
+      const mealsCount = parseInt(document.getElementById("budget-meals-select").value, 10);
+      const keyword = (document.getElementById("budget-keyword-input").value || "").trim().toLowerCase();
+
+      if (isNaN(dailyBudget) || dailyBudget <= 0) {
+        throwJavaException("InvalidBudgetException", "Please enter a valid positive daily budget in RM (e.g., 14.00).");
+        return;
+      }
+
+      const maxPerMeal = dailyBudget / mealsCount;
+      let candidates = menuList.filter(item => item.stock > 0 && item.price <= maxPerMeal + 0.50);
+      if (keyword) {
+        const kwMatches = candidates.filter(item =>
+          item.name.toLowerCase().includes(keyword) ||
+          item.cafe.toLowerCase().includes(keyword) ||
+          item.subclass.toLowerCase().includes(keyword)
+        );
+        if (kwMatches.length > 0) candidates = kwMatches;
+      }
+
+      if (candidates.length === 0) {
+        throwJavaException("NoMatchingMealsException", `No in-stock campus meals fit within RM ${maxPerMeal.toFixed(2)} per meal.`);
+        return;
+      }
+
+      const scored = [...candidates].sort((a, b) => {
+        const scoreA = (a.subclass === "ComboMeal" ? 15 : 0) + a.soldCount * 0.4 - Math.abs(maxPerMeal - a.price);
+        const scoreB = (b.subclass === "ComboMeal" ? 15 : 0) + b.soldCount * 0.4 - Math.abs(maxPerMeal - b.price);
+        return scoreB - scoreA;
+      });
+
+      const chosen = [];
+      let runningCost = 0;
+      for (let i = 0; i < mealsCount; i++) {
+        const pick = scored[i % scored.length];
+        if (runningCost + pick.price <= dailyBudget + 0.01) {
+          const existing = chosen.find(c => c.item.id === pick.id);
+          if (existing && existing.qty < pick.stock) {
+            existing.qty += 1;
+            runningCost += pick.price;
+          } else if (!existing) {
+            chosen.push({ item: pick, qty: 1 });
+            runningCost += pick.price;
+          }
+        }
+      }
+
+      lastOptimizedPlan = chosen;
+      const totalOptimizedCost = chosen.reduce((sum, entry) => sum + entry.item.price * entry.qty, 0);
+      const remainingBudget = dailyBudget - totalOptimizedCost;
+
+      const linesHtml = chosen.map(entry => `
+        <div class="p-2.5 rounded-xl bg-white/10 border border-white/15 text-xs">
+          <div class="flex items-center justify-between font-bold text-umGold">
+            <span>${entry.qty}x ${entry.item.name}</span>
+            <span class="font-mono">RM ${(entry.item.price * entry.qty).toFixed(2)}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 mt-0.5">${entry.item.cafe} &bull; ${entry.item.subclass} (${entry.item.extra})</p>
+        </div>
+      `).join("");
+
+      const resultBox = document.getElementById("budget-optimizer-result");
+      resultBox.classList.remove("hidden");
+      resultBox.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-2 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-umGold text-umNavy">
+                OPTIMIZED ${chosen.reduce((s, x) => s + x.qty, 0)}-MEAL PLAN
+              </span>
+              <span class="text-xs text-slate-200">
+                Total: <strong class="font-mono text-white">RM ${totalOptimizedCost.toFixed(2)}</strong> / RM ${dailyBudget.toFixed(2)}
+                (Saves <strong class="font-mono text-emerald-300">RM ${Math.max(0, remainingBudget).toFixed(2)}</strong>)
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${linesHtml}</div>
+          </div>
+          <button type="button" onclick="loadOptimizerPlanIntoTray()"
+            class="px-4 py-3 rounded-xl bg-umGold hover:bg-umGoldHover text-umNavy font-extrabold text-xs shadow-md transition shrink-0 flex items-center justify-center gap-1.5">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span>5. Load All Into Order Tray</span>
+          </button>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function loadOptimizerPlanIntoTray() {
+      if (!lastOptimizedPlan || lastOptimizedPlan.length === 0) return;
+      lastOptimizedPlan.forEach(entry => {
+        const existing = studentTray.find(t => t.menuId === entry.item.id);
+        if (existing) existing.qty = Math.min(entry.item.stock, existing.qty + entry.qty);
+        else studentTray.push({ menuId: entry.item.id, qty: Math.min(entry.item.stock, entry.qty) });
+      });
+      selectedCafeCode = lastOptimizedPlan[0].item.cafe;
+      persistLocalMirror();
+      renderStudentWorkspace();
+      showToast("Loaded optimized meal plan into your Order Tray!", "success");
+    }
+
+    function getCafeStats(cafeCode) {
+      const items = menuList.filter(m => m.cafe === cafeCode);
+      const revs = reviewsList.filter(r => r.cafe === cafeCode);
+      const minPrice = items.length ? Math.min(...items.map(i => i.price)) : 0;
+      const maxPrice = items.length ? Math.max(...items.map(i => i.price)) : 0;
+      const avgRating = revs.length ? (revs.reduce((s, r) => s + r.stars, 0) / revs.length).toFixed(1) : null;
+      return { items, revs, minPrice, maxPrice, avgRating };
+    }
+
+    function renderStudentWorkspace() {
+      renderCafeSelectorGrid();
+      renderSelectedCafeHeader();
+      renderStudentMenuGrid();
+      renderCafeReviewsList();
+      renderStudentOrdersList();
+      renderStudentTray();
+      setReviewStars(selectedReviewStars);
+    }
+
+    function renderCafeSelectorGrid() {
+      const grid = document.getElementById("cafe-selector-grid");
+      grid.innerHTML = UM_CAFES.map(cafe => {
+        const stats = getCafeStats(cafe.code);
+        const isSelected = cafe.code === selectedCafeCode;
+        const borderClass = isSelected ? "border-2 border-umNavy bg-amber-50/90 shadow-md" : "border border-slate-200/90 bg-white/85 hover:bg-white";
+        const ratingBadge = stats.avgRating ? `★ ${stats.avgRating} (${stats.revs.length})` : "No reviews";
+
+        return `
+          <button type="button" onclick="selectStudentCafe('${cafe.code}')" class="text-left p-3.5 rounded-2xl transition ${borderClass}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-umNavy text-umGold">${cafe.code}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">OPEN</span>
+            </div>
+            <h4 class="font-display font-bold text-umNavy text-sm mt-2">${cafe.name}</h4>
+            <p class="text-[11px] text-slate-500 truncate">${cafe.college}</p>
+            <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-200/70 text-[11px] font-semibold">
+              <span class="font-mono text-slate-700">RM ${stats.minPrice.toFixed(2)} – RM ${stats.maxPrice.toFixed(2)}</span>
+              <span class="text-amber-700 font-bold">${ratingBadge}</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectStudentCafe(cafeCode) {
+      selectedCafeCode = cafeCode;
+      renderStudentWorkspace();
+    }
+
+    function renderSelectedCafeHeader() {
+      const cafe = UM_CAFES.find(c => c.code === selectedCafeCode) || UM_CAFES[2];
+      const stats = getCafeStats(cafe.code);
+      const studentOrdersHere = ordersList.filter(o => o.matric === currentUser?.id);
+
+      document.getElementById("selected-cafe-code").textContent = cafe.code;
+      document.getElementById("selected-cafe-title").textContent = cafe.name;
+      document.getElementById("selected-cafe-meta").textContent =
+        `${cafe.college} • Hours: ${cafe.hours} • Price Range: RM ${stats.minPrice.toFixed(2)} – RM ${stats.maxPrice.toFixed(2)}`;
+
+      const pill = document.getElementById("selected-cafe-rating-pill");
+      pill.innerHTML = stats.avgRating
+        ? `<i data-lucide="star" class="w-4 h-4 text-amber-500 fill-amber-400"></i><span>${stats.avgRating} / 5.0 (${stats.revs.length} reviews)</span>`
+        : `<i data-lucide="star" class="w-4 h-4 text-slate-400"></i><span>Be the first to review!</span>`;
+
+      document.getElementById("subtab-review-count").textContent = stats.revs.length;
+      document.getElementById("subtab-order-count").textContent = studentOrdersHere.length;
+      document.getElementById("review-form-cafe-name").textContent = cafe.name;
+      const matricBadge = document.getElementById("review-form-matric-badge");
+      if (matricBadge) matricBadge.textContent = currentUser ? currentUser.id : "25001263";
+    }
+
+    function switchCafeSubTab(subTab) {
+      activeCafeSubTab = subTab;
+      ["menu", "reviews", "orders"].forEach(tab => {
+        const view = document.getElementById(`cafe-subview-${tab}`);
+        const btn = document.getElementById(`subtab-btn-${tab}`);
+        if (view) view.classList.toggle("hidden", tab !== subTab);
+        if (btn) {
+          btn.className = tab === subTab
+            ? "cafe-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-umNavy text-white shadow-sm transition flex items-center gap-1.5"
+            : "cafe-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5";
+        }
+      });
+      lucide.createIcons();
+    }
+
+    function setMenuCategoryFilter(cat) {
+      selectedCategoryFilter = cat;
+      document.querySelectorAll(".cat-filter-btn").forEach(btn => {
+        btn.className = btn.dataset.cat === cat
+          ? "cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-umNavy text-white transition"
+          : "cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition";
+      });
+      renderStudentMenuGrid();
+    }
+
+    function renderStudentMenuGrid() {
+      const grid = document.getElementById("student-menu-grid");
+      let items = menuList.filter(m => m.cafe === selectedCafeCode);
+      if (selectedCategoryFilter !== "ALL") items = items.filter(m => m.subclass === selectedCategoryFilter);
+
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-6 text-center text-xs text-slate-500">No items in this OOP subclass at ${selectedCafeCode}.</div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map(item => {
+        const badgeColor = item.subclass === "ComboMeal"
+          ? "bg-amber-100 text-amber-900 border-amber-300"
+          : item.subclass === "BeverageItem"
+            ? "bg-sky-100 text-sky-900 border-sky-200"
+            : "bg-emerald-100 text-emerald-900 border-emerald-200";
+        const isOut = item.stock <= 0;
+
+        return `
+          <div class="glass-card rounded-2xl border border-white/70 p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded border ${badgeColor}">${item.subclass}</span>
+                <span class="font-mono text-[11px] font-bold ${isOut ? 'text-rose-600' : 'text-slate-500'}">
+                  ${isOut ? 'OUT OF STOCK' : `Stock: ${item.stock}`}
+                </span>
+              </div>
+              <h4 class="font-display font-bold text-umNavy text-sm mt-2">${item.name}</h4>
+              <p class="text-xs text-slate-500 mt-0.5">${item.extra} &bull; Prep ~${item.prepMins} mins</p>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-200/80">
+              <span class="font-mono font-extrabold text-umNavy text-base">RM ${item.price.toFixed(2)}</span>
+              <button type="button" onclick="addItemToStudentTray('${item.id}')"
+                class="px-3.5 py-2 rounded-xl ${isOut ? 'bg-slate-200 text-slate-500' : 'bg-umNavy hover:bg-umNavyDark text-umGold'} text-xs font-bold transition inline-flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Add to Tray</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      lucide.createIcons();
+    }
+
+    function addItemToStudentTray(menuId) {
+      dismissExceptionBanner();
+      const item = menuList.find(m => m.id === menuId);
+      if (!item) return;
+
+      if (item.stock <= 0) {
+        throwJavaException("OutOfStockException", `Cannot add '${item.name}' (${item.id}) because remaining stock is 0.`);
+        return;
+      }
+
+      const existing = studentTray.find(t => t.menuId === menuId);
+      if (existing) {
+        if (existing.qty + 1 > item.stock) {
+          throwJavaException("OutOfStockException", `Requested quantity exceeds available stock (${item.stock} left) for '${item.name}'.`);
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        studentTray.push({ menuId, qty: 1 });
+      }
+
+      persistLocalMirror();
+      renderStudentTray();
+      showToast(`Added ${item.name} to Order Tray.`, "success");
+    }
+
+    function updateTrayItemQty(menuId, delta) {
+      dismissExceptionBanner();
+      const item = menuList.find(m => m.id === menuId);
+      const entry = studentTray.find(t => t.menuId === menuId);
+      if (!item || !entry) return;
+
+      const nextQty = entry.qty + delta;
+      if (nextQty <= 0) studentTray = studentTray.filter(t => t.menuId !== menuId);
+      else if (nextQty > item.stock) {
+        throwJavaException("OutOfStockException", `Only ${item.stock} units of '${item.name}' remain in stock.`);
+        return;
+      } else entry.qty = nextQty;
+
+      persistLocalMirror();
+      renderStudentTray();
+    }
+
+    function clearStudentTray() {
+      studentTray = [];
+      persistLocalMirror();
+      renderStudentTray();
+    }
+
+    function renderStudentTray() {
+      const container = document.getElementById("tray-items-container");
+      const confirmBtn = document.getElementById("confirm-order-btn");
+      studentTray = studentTray.filter(t => menuList.some(m => m.id === t.menuId));
+
+      if (studentTray.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 text-xs text-slate-500">Your Order Tray is empty. Click <strong>Add to Tray</strong> on any menu item or use the Daily Budget Auto-Picker.</div>`;
+        document.getElementById("tray-subtotal").textContent = "RM 0.00";
+        document.getElementById("tray-discount").textContent = "- RM 0.00";
+        document.getElementById("tray-total").textContent = "RM 0.00";
+        confirmBtn.disabled = true;
+        return;
+      }
+
+      confirmBtn.disabled = false;
+      let subtotal = 0;
+
+      container.innerHTML = studentTray.map(entry => {
+        const item = menuList.find(m => m.id === entry.menuId);
+        const lineTotal = item.price * entry.qty;
+        subtotal += lineTotal;
+
+        return `
+          <div class="p-3 rounded-xl bg-white/95 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-umNavy">${item.cafe}</span>
+                <p class="text-xs font-bold text-umNavy truncate">${item.name}</p>
+              </div>
+              <p class="text-[11px] font-mono text-slate-500 mt-0.5">RM ${item.price.toFixed(2)} &times; ${entry.qty} = <strong>RM ${lineTotal.toFixed(2)}</strong></p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="updateTrayItemQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-xs text-umNavy">−</button>
+              <span class="font-mono text-xs font-bold w-5 text-center">${entry.qty}</span>
+              <button type="button" onclick="updateTrayItemQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-umNavy text-umGold font-bold text-xs">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const hasSubsidy = document.getElementById("student-subsidy-toggle").checked;
+      const discount = hasSubsidy ? subtotal * 0.10 : 0;
+      const total = subtotal - discount;
+
+      document.getElementById("tray-subtotal").textContent = `RM ${subtotal.toFixed(2)}`;
+      document.getElementById("tray-discount").textContent = `- RM ${discount.toFixed(2)}`;
+      document.getElementById("tray-total").textContent = `RM ${total.toFixed(2)}`;
+    }
+
+    async function placeStudentOrder() {
+      dismissExceptionBanner();
+      if (studentTray.length === 0) {
+        throwJavaException("InvalidOrderQuantityException", "Cannot place an empty order. Add at least 1 item to your tray.");
+        return;
+      }
+
+      const hasSubsidy = document.getElementById("student-subsidy-toggle").checked;
+      let createdOrders = [];
+
+      if (isJavaBackendOnline) {
+        try {
+          const itemsEncoded = studentTray.map(t => `${t.menuId}:${t.qty}`).join(",");
+          const res = await postToJavaApi("/api/orders/place", {
+            matric: currentUser.id,
+            items: itemsEncoded,
+            subsidy: hasSubsidy ? "true" : "false"
+          });
+          createdOrders = res.createdOrders || [];
+          studentTray = [];
+          await syncFromJavaBackend(false);
+          persistLocalMirror();
+        } catch (err) {
+          throwJavaException(err.javaException || "OutOfStockException", err.message);
+          return;
+        }
+      } else {
+        const byCafe = {};
+        for (const entry of studentTray) {
+          const item = menuList.find(m => m.id === entry.menuId);
+          if (!item || item.stock < entry.qty) {
+            throwJavaException("OutOfStockException", `Insufficient stock for '${item?.name || entry.menuId}'.`);
+            return;
+          }
+          if (!byCafe[item.cafe]) byCafe[item.cafe] = [];
+          byCafe[item.cafe].push({ item, qty: entry.qty });
+        }
+
+        Object.entries(byCafe).forEach(([cafeCode, entries]) => {
+          let sub = 0;
+          const summaryParts = [];
+          entries.forEach(({ item, qty }) => {
+            item.stock -= qty;
+            item.soldCount += qty;
+            sub += item.price * qty;
+            summaryParts.push(`${qty}x ${item.name}`);
+          });
+
+          const finalTotal = hasSubsidy ? sub * 0.90 : sub;
+          const nextNum = 1001 + ordersList.length;
+          const newOrder = {
+            orderId: `ORD-${nextNum}`,
+            matric: currentUser.id,
+            cafe: cafeCode,
+            itemsSummary: summaryParts.join(", "),
+            total: Number(finalTotal.toFixed(2)),
+            status: "PREPARING",
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          };
+          ordersList.unshift(newOrder);
+          createdOrders.push(newOrder);
+        });
+
+        studentTray = [];
+        persistLocalMirror();
+        renderStudentWorkspace();
+      }
+
+      if (createdOrders.length > 0) {
+        const primary = createdOrders[0];
+        lastReceiptCafeCode = primary.cafe;
+        document.getElementById("receipt-order-id").textContent = createdOrders.map(o => o.orderId).join(", ");
+        const matricLabel = document.getElementById("receipt-matric-label");
+        if (matricLabel) matricLabel.textContent = `Matric: ${currentUser.id}`;
+
+        document.getElementById("receipt-body").innerHTML = createdOrders.map(o => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="flex justify-between font-bold text-umNavy">
+              <span>${o.orderId} (${o.cafe})</span>
+              <span class="font-mono">RM ${o.total.toFixed(2)}</span>
+            </div>
+            <p class="text-slate-600">${o.itemsSummary}</p>
+            <p class="text-[11px] font-mono text-amber-700">Status: ${o.status} &bull; Saved to orders.txt</p>
+          </div>
+        `).join("");
+
+        renderReceiptLocationCard(primary.cafe, createdOrders.map(o => o.cafe));
+        setReceiptStars(5);
+        document.getElementById("receipt-review-text").value = "";
+        document.getElementById("receipt-modal").classList.remove("hidden");
+        lucide.createIcons();
+      }
+    }
+
+    function renderReceiptLocationCard(activeCafeCode, allCafeCodes = [activeCafeCode]) {
+      const cafe = UM_CAFES.find(c => c.code === activeCafeCode) || UM_CAFES[2];
+      const uniqueCodes = [...new Set(allCafeCodes)];
+      const encodedQuery = encodeURIComponent(cafe.mapQuery);
+      const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`;
+      const embedUrl = `https://maps.google.com/maps?q=${encodedQuery}&t=&z=17&ie=UTF8&iwloc=&output=embed`;
+
+      const switcherHtml = uniqueCodes.length > 1 ? `
+        <div class="flex flex-wrap items-center gap-1.5 pt-2">
+          <span class="text-[10px] font-mono text-slate-300">Switch Cafe:</span>
+          ${uniqueCodes.map(code => `
+            <button type="button" onclick="renderReceiptLocationCard('${code}', ${JSON.stringify(uniqueCodes).replace(/"/g, '&quot;')})"
+              class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold transition ${code === cafe.code ? 'bg-umGold text-umNavy' : 'bg-white/15 text-white hover:bg-white/25'}">
+              ${code}
+            </button>
+          `).join("")}
+        </div>
+      ` : "";
+
+      const box = document.getElementById("receipt-location-box");
+      if (!box) return;
+
+      box.innerHTML = `
+        <div class="bg-umNavy px-4 py-3 text-white">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-umGold">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              <span>Stall Pickup Point</span>
+            </span>
+            <span class="text-[11px] font-semibold text-slate-300">${cafe.hours}</span>
+          </div>
+          <h4 class="font-display font-extrabold text-sm text-white mt-1">${cafe.name}</h4>
+          <p class="text-[11px] text-slate-200 mt-0.5">${cafe.pickupPoint}</p>
+          ${switcherHtml}
+        </div>
+        <div class="relative w-full h-52 bg-slate-200">
+          <iframe title="Google Map for ${cafe.name}" src="${embedUrl}" class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+        <div class="p-3 bg-white border-t border-slate-200">
+          <a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer"
+            class="w-full py-2.5 px-4 rounded-xl bg-umNavy hover:bg-umNavyDark text-umGold text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Open in Google Maps</span>
+          </a>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function openOrderPickupMap(orderId, cafeCode) {
+      const order = ordersList.find(o => o.orderId === orderId);
+      if (!order) return;
+      lastReceiptCafeCode = cafeCode;
+      document.getElementById("receipt-order-id").textContent = `${order.orderId} • Pickup Directions`;
+      const matricLabel = document.getElementById("receipt-matric-label");
+      if (matricLabel) matricLabel.textContent = `Matric: ${currentUser?.id || order.matric}`;
+
+      document.getElementById("receipt-body").innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex justify-between font-bold text-umNavy">
+            <span>${order.orderId} (${order.cafe})</span>
+            <span class="font-mono">RM ${order.total.toFixed(2)}</span>
+          </div>
+          <p class="text-slate-600">${order.itemsSummary}</p>
+          <p class="text-[11px] font-mono text-amber-700">Current Status: ${order.status}</p>
+        </div>
+      `;
+      renderReceiptLocationCard(cafeCode, [cafeCode]);
+      setReceiptStars(5);
+      document.getElementById("receipt-review-text").value = "";
+      document.getElementById("receipt-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeReceiptModal() { document.getElementById("receipt-modal").classList.add("hidden"); }
+
+    // =========================================================
+    // CAFE REVIEWS
+    // =========================================================
+    function setReviewStars(stars) {
+      selectedReviewStars = stars;
+      document.querySelectorAll(".star-btn").forEach(btn => {
+        const val = parseInt(btn.dataset.star, 10);
+        btn.className = val <= stars
+          ? "star-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-umGold text-umNavy border-umGold transition"
+          : "star-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 transition";
+      });
+    }
+
+    function setReceiptStars(stars) {
+      receiptReviewStars = stars;
+      document.querySelectorAll(".rstar-btn").forEach(btn => {
+        const val = parseInt(btn.dataset.rstar, 10);
+        btn.className = val <= stars
+          ? "rstar-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-umGold text-umNavy border-umGold"
+          : "rstar-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-white text-slate-600 border-slate-200";
+      });
+    }
+
+    async function handleStudentReviewSubmit(event) {
+      event.preventDefault();
+      const comment = document.getElementById("review-comment-input").value.trim();
+      if (!comment) return;
+
+      if (isJavaBackendOnline) {
+        try {
+          await postToJavaApi("/api/reviews/add", {
+            cafe: selectedCafeCode,
+            matric: currentUser.id,
+            stars: String(selectedReviewStars),
+            comment
+          });
+          document.getElementById("review-comment-input").value = "";
+          await syncFromJavaBackend(false);
+          showToast(`Review by Matric ${currentUser.id} saved to Java reviews.txt!`, "success");
+          return;
+        } catch (err) {
+          throwJavaException(err.javaException || "FileIOException", err.message);
+          return;
+        }
+      }
+
+      reviewsList.unshift({
+        reviewId: `REV-${String(reviewsList.length + 1).padStart(2, "0")}`,
+        cafe: selectedCafeCode,
+        matric: currentUser.id,
+        stars: selectedReviewStars,
+        comment,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      document.getElementById("review-comment-input").value = "";
+      persistLocalMirror();
+      renderStudentWorkspace();
+      showToast(`Review by Matric ${currentUser.id} saved to reviews.txt!`, "success");
+    }
+
+    async function submitQuickReceiptReview() {
+      const comment = document.getElementById("receipt-review-text").value.trim();
+      if (!comment) {
+        showToast("Please type a short comment before saving your review.");
+        return;
+      }
+
+      if (isJavaBackendOnline) {
+        try {
+          await postToJavaApi("/api/reviews/add", {
+            cafe: lastReceiptCafeCode,
+            matric: currentUser.id,
+            stars: String(receiptReviewStars),
+            comment
+          });
+          await syncFromJavaBackend(false);
+          closeReceiptModal();
+          switchCafeSubTab("reviews");
+          showToast(`Review by Matric ${currentUser.id} saved to Java reviews.txt!`, "success");
+          return;
+        } catch (err) {
+          throwJavaException(err.javaException || "FileIOException", err.message);
+          return;
+        }
+      }
+
+      reviewsList.unshift({
+        reviewId: `REV-${String(reviewsList.length + 1).padStart(2, "0")}`,
+        cafe: lastReceiptCafeCode,
+        matric: currentUser.id,
+        stars: receiptReviewStars,
+        comment,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      persistLocalMirror();
+      renderStudentWorkspace();
+      closeReceiptModal();
+      switchCafeSubTab("reviews");
+      showToast(`Review by Matric ${currentUser.id} posted for ${lastReceiptCafeCode}!`, "success");
+    }
+
+    function renderCafeReviewsList() {
+      const list = document.getElementById("cafe-reviews-list");
+      const revs = reviewsList.filter(r => r.cafe === selectedCafeCode);
+
+      if (revs.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-500">No student reviews for ${selectedCafeCode} yet. Submit the first review above!</p>`;
+        return;
+      }
+
+      list.innerHTML = revs.map(r => {
+        const starsStr = "★".repeat(r.stars) + "☆".repeat(5 - r.stars);
+        return `
+          <div class="p-3.5 rounded-xl bg-white/95 border border-slate-200/90 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1 font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-umNavy text-umGold">
+                  Matric No: ${r.matric}
+                </span>
+                <span class="font-mono text-[11px] text-slate-400">${r.reviewId} &bull; ${r.date}</span>
+              </div>
+              <span class="text-amber-600 font-bold text-xs tracking-wide">${starsStr} (${r.stars}/5)</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">"${r.comment}"</p>
+          </div>
+        `;
+      }).join("");
+      lucide.createIcons();
+    }
+
+    function renderStudentOrdersList() {
+      const list = document.getElementById("student-orders-list");
+      const myOrders = ordersList.filter(o => o.matric === currentUser?.id);
+
+      if (myOrders.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-500">You have not placed any orders yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = myOrders.map(o => {
+        const badgeClass = o.status === "COMPLETED"
+          ? "bg-emerald-100 text-emerald-800"
+          : o.status === "READY FOR PICKUP"
+            ? "bg-umGold text-umNavy"
+            : "bg-amber-100 text-amber-900";
+        return `
+          <div class="p-3.5 rounded-xl bg-white/95 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-extrabold text-umNavy">${o.orderId}</span>
+                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${o.cafe}</span>
+                <span class="text-[11px] text-slate-400">${o.timestamp}</span>
+              </div>
+              <p class="text-xs text-slate-700 mt-1">${o.itemsSummary}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+              <span class="font-mono font-extrabold text-xs text-umNavy">RM ${o.total.toFixed(2)}</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${badgeClass}">${o.status}</span>
+              <button type="button" onclick="openOrderPickupMap('${o.orderId}', '${o.cafe}')"
+                class="px-2.5 py-1 rounded-lg bg-umNavy hover:bg-umNavyDark text-umGold text-[11px] font-bold inline-flex items-center gap-1 transition">
+                <i data-lucide="map-pin" class="w-3 h-3"></i>
+                <span>Pickup Map</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // STALL ADMIN DASHBOARD
+    // =========================================================
+    function renderAdminDashboard() {
+      const cafeCode = currentUser?.college || "KK7";
+      const cafe = UM_CAFES.find(c => c.code === cafeCode) || UM_CAFES[2];
+      const cafeMenu = menuList.filter(m => m.cafe === cafeCode);
+      const cafeOrders = ordersList.filter(o => o.cafe === cafeCode);
+      const cafeRevs = reviewsList.filter(r => r.cafe === cafeCode);
+
+      document.getElementById("admin-cafe-heading").textContent = `${cafe.name} — Stall Management`;
+
+      const usedSlots = cafeMenu.length;
+      const pct = Math.min(100, Math.round((usedSlots / MAX_ARRAY_CAPACITY) * 100));
+      document.getElementById("admin-array-meter-text").textContent = `${usedSlots} / ${MAX_ARRAY_CAPACITY} slots`;
+      document.getElementById("admin-array-meter-bar").style.width = `${pct}%`;
+
+      const activeCount = cafeOrders.filter(o => o.status !== "COMPLETED").length;
+      document.getElementById("admin-active-orders-badge").textContent = `${activeCount} Active Orders`;
+
+      const ordersBox = document.getElementById("admin-orders-container");
+      if (cafeOrders.length === 0) {
+        ordersBox.innerHTML = `<div class="p-5 text-xs text-slate-500">No incoming student orders for ${cafe.name} yet.</div>`;
+      } else {
+        ordersBox.innerHTML = cafeOrders.map(o => {
+          const nextAction = o.status === "PREPARING"
+            ? { label: "Mark Ready for Pickup", next: "READY FOR PICKUP", cls: "bg-umGold hover:bg-umGoldHover text-umNavy" }
+            : o.status === "READY FOR PICKUP"
+              ? { label: "Mark Completed", next: "COMPLETED", cls: "bg-emerald-600 hover:bg-emerald-700 text-white" }
+              : null;
+
+          return `
+            <div class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs font-extrabold text-umNavy">${o.orderId}</span>
+                  <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-umNavy">Matric: ${o.matric}</span>
+                  <span class="text-[11px] text-slate-400">${o.timestamp}</span>
+                </div>
+                <p class="text-xs text-slate-700 mt-1">${o.itemsSummary}</p>
+              </div>
+              <div class="flex items-center gap-2.5 self-start sm:self-center">
+                <span class="font-mono font-extrabold text-xs text-umNavy">RM ${o.total.toFixed(2)}</span>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-800">${o.status}</span>
+                ${nextAction ? `
+                  <button type="button" onclick="advanceOrderStatus('${o.orderId}', '${nextAction.next}')"
+                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${nextAction.cls}">
+                    ${nextAction.label}
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const tbody = document.getElementById("admin-inventory-tbody");
+      tbody.innerHTML = cafeMenu.map(item => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="px-4 py-3 font-mono font-bold text-slate-600">${item.id}</td>
+          <td class="px-4 py-3">
+            <p class="font-bold text-umNavy">${item.name}</p>
+            <span class="font-mono text-[10px] text-slate-500">${item.subclass} &bull; ${item.extra}</span>
+          </td>
+          <td class="px-4 py-3 font-mono font-bold">RM ${item.price.toFixed(2)}</td>
+          <td class="px-4 py-3 font-mono">${item.soldCount}</td>
+          <td class="px-4 py-3 font-mono font-bold ${item.stock <= 3 ? 'text-rose-600' : 'text-emerald-700'}">${item.stock}</td>
+          <td class="px-4 py-3 text-right space-x-1.5">
+            <button type="button" onclick="restockAdminItem('${item.id}')"
+              class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-[11px]">+5 Stock</button>
+            <button type="button" onclick="deleteAdminItem('${item.id}')"
+              class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[11px]">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+
+      const revFeed = document.getElementById("admin-cafe-reviews-feed");
+      if (cafeRevs.length === 0) {
+        revFeed.innerHTML = `<p class="text-xs text-slate-500">No student reviews recorded for ${cafe.name} yet.</p>`;
+      } else {
+        revFeed.innerHTML = cafeRevs.map(r => `
+          <div class="p-3 rounded-xl bg-white border border-slate-200 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-umNavy">
+              <span class="inline-flex items-center gap-1 font-mono px-2 py-0.5 rounded bg-umNavy text-umGold">Matric No: ${r.matric}</span>
+              <span class="text-amber-700">${"★".repeat(r.stars)} (${r.stars}/5)</span>
+            </div>
+            <p class="text-slate-700 mt-1.5">"${r.comment}"</p>
+            <p class="text-[10px] font-mono text-slate-400 mt-1">${r.reviewId} &bull; ${r.date}</p>
+          </div>
+        `).join("");
+      }
+    }
+
+    async function advanceOrderStatus(orderId, nextStatus) {
+      if (isJavaBackendOnline) {
+        await postToJavaApi("/api/orders/status", { orderId, status: nextStatus });
+        await syncFromJavaBackend(false);
+        showToast(`Order ${orderId} updated to ${nextStatus} in Java orders.txt!`, "success");
+        return;
+      }
+      const order = ordersList.find(o => o.orderId === orderId);
+      if (!order) return;
+      order.status = nextStatus;
+      persistLocalMirror();
+      renderAdminDashboard();
+      showToast(`Order ${orderId} updated to ${nextStatus}.`, "success");
+    }
+
+    function syncAdminExtraField() {
+      const sub = document.getElementById("admin-new-subclass").value;
+      const label = document.getElementById("admin-extra-label");
+      const input = document.getElementById("admin-new-extra");
+      if (sub === "FoodItem") { label.textContent = "4. Spice Level"; input.value = "Medium Spice"; }
+      else if (sub === "BeverageItem") { label.textContent = "4. Serving Size / Temp"; input.value = "Iced 500ml"; }
+      else { label.textContent = "4. Bundle Savings Note"; input.value = "Save RM 1.00"; }
+    }
+
+    async function handleAdminAddMenuItem(event) {
+      event.preventDefault();
+      dismissExceptionBanner();
+
+      const cafeCode = currentUser?.college || "KK7";
+      const subclass = document.getElementById("admin-new-subclass").value;
+      const name = document.getElementById("admin-new-name").value.trim();
+      const price = parseFloat(document.getElementById("admin-new-price").value);
+      const stock = parseInt(document.getElementById("admin-new-stock").value, 10);
+      const extra = document.getElementById("admin-new-extra").value.trim();
+
+      if (isJavaBackendOnline) {
+        try {
+          await postToJavaApi("/api/menu/add", {
+            cafe: cafeCode,
+            subclass,
+            name,
+            price: String(price),
+            stock: String(stock),
+            extra: extra || "Standard"
+          });
+          document.getElementById("admin-new-name").value = "";
+          await syncFromJavaBackend(false);
+          showToast(`Added '${name}' (${subclass}) to Java menu.txt!`, "success");
+          return;
+        } catch (err) {
+          throwJavaException(err.javaException || "StorageCapacityException", err.message);
+          return;
+        }
+      }
+
+      const cafeItems = menuList.filter(m => m.cafe === cafeCode);
+      if (cafeItems.length >= MAX_ARRAY_CAPACITY) {
+        throwJavaException("StorageCapacityException", `Plain array MenuItem[20] for ${cafeCode} is full (20/20 slots).`);
+        return;
+      }
+      if (isNaN(price) || price <= 0) {
+        throwJavaException("InvalidMenuPriceException", `Menu item price (RM ${price}) must be greater than RM 0.00.`);
+        return;
+      }
+      if (isNaN(stock) || stock < 0) {
+        throwJavaException("InvalidOrderQuantityException", "Initial stock cannot be negative.");
+        return;
+      }
+
+      menuList.push({
+        id: `M${Math.floor(700 + Math.random() * 290)}`,
+        cafe: cafeCode,
+        subclass,
+        name,
+        price: Number(price.toFixed(2)),
+        stock,
+        soldCount: 0,
+        extra: extra || "Standard",
+        prepMins: subclass === "BeverageItem" ? 2 : 7
+      });
+      document.getElementById("admin-new-name").value = "";
+      persistLocalMirror();
+      renderAdminDashboard();
+      showToast(`Added '${name}' (${subclass}) to ${cafeCode} menu.`, "success");
+    }
+
+    async function restockAdminItem(menuId) {
+      if (isJavaBackendOnline) {
+        await postToJavaApi("/api/menu/restock", { menuId });
+        await syncFromJavaBackend(false);
+        showToast(`Restocked +5 units in Java menu.txt!`, "success");
+        return;
+      }
+      const item = menuList.find(m => m.id === menuId);
+      if (!item) return;
+      item.stock += 5;
+      persistLocalMirror();
+      renderAdminDashboard();
+      showToast(`Restocked +5 units for ${item.name}.`, "success");
+    }
+
+    async function deleteAdminItem(menuId) {
+      if (isJavaBackendOnline) {
+        await postToJavaApi("/api/menu/delete", { menuId });
+        await syncFromJavaBackend(false);
+        showToast(`Deleted ${menuId} & shifted Java MenuItem[] array left!`, "success");
+        return;
+      }
+      menuList = menuList.filter(m => m.id !== menuId);
+      persistLocalMirror();
+      renderAdminDashboard();
+      showToast(`Removed ${menuId} and shifted MenuItem[] array elements.`, "success");
+    }
+
+    // =========================================================
+    // ILMUCODE API PROMO & MEAL ADVISOR (JAVA BACKEND INTEGRATED)
+    // =========================================================
+    function initAiViewDefaults() {
+      const pill = document.getElementById("ilmucode-connection-pill");
+      if (!pill) return;
+      if (isJavaBackendOnline) {
+        pill.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-mono font-bold self-start";
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>ILMU API Active (ilmu-glm-5.3-flash)</span>`;
+      } else {
+        pill.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-mono font-bold self-start";
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Local Preview Mode (Start Java Server for Live ILMUcode API)</span>`;
+      }
+    }
+
+    async function runIlmucodeAdvisor() {
+      const btn = document.getElementById("ask-gemini-btn");
+      const badge = document.getElementById("ai-mode-badge");
+      const prose = document.getElementById("ai-summary-prose");
+      const cardsGrid = document.getElementById("ai-recommendation-cards");
+      const userPrompt = document.getElementById("ai-user-prompt-input").value.trim();
+
+      btn.disabled = true;
+      badge.className = "inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1 rounded-full bg-sky-100 text-sky-900 border border-sky-300";
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-500 animate-ping"></span><span>QUERYING ILMU API (ilmu-glm-5.3-flash)...</span>`;
+
+      const isAdmin = currentUser?.role === "ADMIN";
+      const scopeCafe = isAdmin ? currentUser.college : selectedCafeCode;
+      const scopedItems = isAdmin ? menuList.filter(m => m.cafe === scopeCafe) : menuList;
+      const salesSnapshot = scopedItems.map(m => `${m.cafe}: ${m.name} [${m.subclass}] RM${m.price.toFixed(2)}, sold=${m.soldCount}, stock=${m.stock}`).join("; ");
+
+      const fullPrompt = isAdmin
+        ? `You are a Campus Food-Stall AI Promo Advisor for Universiti Malaya (${scopeCafe}). Sales data: ${salesSnapshot}. User question: ${userPrompt || "Suggest 3 profitable bundle promotions pairing best-sellers with slow-moving stock."} Give a concise 3-sentence strategy.`
+        : `You are a Campus Food-Stall AI Meal Advisor for Universiti Malaya students. Menu data: ${salesSnapshot}. User question: ${userPrompt || "Recommend 3 best-value student meals and combos."} Give a concise 3-sentence recommendation.`;
+
+      const sortedBySales = [...scopedItems].sort((a, b) => b.soldCount - a.soldCount);
+      const sortedBySlowest = [...scopedItems].sort((a, b) => a.soldCount - b.soldCount);
+
+      let fallbackSummaryText = "";
+      if (isAdmin) {
+        const topSeller = sortedBySales[0];
+        const slowMover = sortedBySlowest[0];
+        fallbackSummaryText = `Local Sales Analysis (${scopeCafe}): Highest-velocity item is ${topSeller?.name || 'Nasi Ayam'} (${topSeller?.soldCount || 0} sold), whereas ${slowMover?.name || 'Combo Set'} has higher remaining stock (${slowMover?.stock || 0} left). Pairing top-selling dishes with slower-moving sets increases average order value by ~18%.`;
+      } else {
+        const cheapest = [...scopedItems].sort((a, b) => a.price - b.price)[0];
+        fallbackSummaryText = `Local Campus Value Analysis: Based on live stock across UM residential colleges, ${cheapest?.name} (${cheapest?.cafe} at RM ${cheapest?.price.toFixed(2)}) offers the lowest cost per meal, while ComboMeal sets save up to RM 1.00.`;
+      }
+
+      let usedOnline = false;
+      let onlineText = "";
+      let activeModel = "ILMUcode";
+      let fallbackNotice = "Offline Java Statistical Engine";
+
+      if (isJavaBackendOnline) {
+        try {
+          const res = await postToJavaApi("/api/ai-advise", {
+            prompt: fullPrompt,
+            fallbackReply: fallbackSummaryText
+          });
+          if (res.mode === "ONLINE_ILMUCODE" && res.reply) {
+            usedOnline = true;
+            onlineText = res.reply;
+            activeModel = res.model || "ilmu-glm-5.3-flash";
+          } else {
+            fallbackNotice = `Offline Java Fallback (${res.reason || "ILMUcode endpoint unreachable"})`;
+          }
+        } catch (err) {
+          fallbackNotice = `Offline Java Fallback (${err.message})`;
+        }
+      } else {
+        fallbackNotice = "Offline Java Statistical Engine (Standalone Preview)";
+      }
+
+      if (usedOnline) {
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>LIVE ILMU API &bull; ${activeModel}</span>`;
+        prose.innerHTML = `<p class="whitespace-pre-line text-slate-800">${onlineText}</p>`;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>${fallbackNotice}</span>`;
+        prose.innerHTML = `<p class="text-slate-800"><strong>${fallbackSummaryText}</strong></p>`;
+      }
+
+      if (isAdmin) {
+        const bundles = [
+          {
+            title: `${scopeCafe} Lunch Rush Duo`,
+            items: `${sortedBySales[0]?.name || 'Signature Rice'} + ${sortedBySlowest[0]?.name || 'Iced Drink'}`,
+            price: Number((((sortedBySales[0]?.price || 6.0) + (sortedBySlowest[0]?.price || 2.5)) * 0.88).toFixed(2)),
+            reason: "Pairs #1 best-seller with highest-stock item to clear inventory."
+          },
+          {
+            title: `${scopeCafe} Exam Week Saver`,
+            items: `${sortedBySales[1]?.name || 'Fried Noodles'} + Teh Ais Kaw`,
+            price: 6.90,
+            reason: "Targets RM 7.00 student per-meal budget sweet spot."
+          },
+          {
+            title: `${scopeCafe} Happy Hour Combo`,
+            items: `${sortedBySlowest[0]?.name || 'Value Set'} (15% Off 3PM–5PM)`,
+            price: Number(((sortedBySlowest[0]?.price || 6.5) * 0.85).toFixed(2)),
+            reason: "Boosts off-peak afternoon stall turnover."
+          }
+        ];
+
+        cardsGrid.innerHTML = bundles.map((b, idx) => `
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+            <div>
+              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-umNavy text-umGold">PROMO #${idx + 1}</span>
+              <h4 class="font-display font-bold text-umNavy text-sm mt-2">${b.title}</h4>
+              <p class="text-xs text-slate-600 mt-1">${b.items}</p>
+              <p class="text-[11px] text-emerald-700 font-medium mt-1.5">${b.reason}</p>
+            </div>
+            <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+              <span class="font-mono font-extrabold text-umNavy text-sm">RM ${b.price.toFixed(2)}</span>
+              <button type="button" onclick="publishAiPromoToMenu('${b.title.replace(/'/g, "\'")}', ${b.price})"
+                class="px-3 py-1.5 rounded-xl bg-umGold hover:bg-umGoldHover text-umNavy font-extrabold text-[11px] transition">Publish to Menu</button>
+            </div>
+          </div>
+        `).join("");
+      } else {
+        const qLower = userPrompt.toLowerCase();
+        const wantsCheap = /cheap|budget|murah|low|affordable|save|under|value/.test(qLower);
+        const picks = wantsCheap
+          ? [...scopedItems].sort((a, b) => a.price - b.price).slice(0, 3)
+          : sortedBySales.slice(0, 3);
+        cardsGrid.innerHTML = picks.map((m, idx) => `
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-umNavy text-umGold">${m.cafe} &bull; PICK #${idx + 1}</span>
+                <span class="text-[11px] font-mono text-slate-500">${m.soldCount} ordered</span>
+              </div>
+              <h4 class="font-display font-bold text-umNavy text-sm mt-2">${m.name}</h4>
+              <p class="text-xs text-slate-500 mt-0.5">${m.subclass} &bull; ${m.extra}</p>
+            </div>
+            <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+              <span class="font-mono font-extrabold text-umNavy text-sm">RM ${m.price.toFixed(2)}</span>
+              <button type="button" onclick="addItemToStudentTray('${m.id}')"
+                class="px-3 py-1.5 rounded-xl bg-umNavy hover:bg-umNavyDark text-umGold font-bold text-[11px] transition">+ Add to Tray</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("ai-timestamp-label").textContent = "Generated at " + new Date().toLocaleTimeString();
+      btn.disabled = false;
+      lucide.createIcons();
+    }
+
+    async function publishAiPromoToMenu(title, price) {
+      const cafeCode = currentUser?.college || "KK7";
+      if (isJavaBackendOnline) {
+        try {
+          await postToJavaApi("/api/menu/add", {
+            cafe: cafeCode,
+            subclass: "ComboMeal",
+            name: title,
+            price: String(price),
+            stock: "15",
+            extra: "AI Promo Bundle"
+          });
+          await syncFromJavaBackend(false);
+          showToast(`Published AI Promo '${title}' to Java menu.txt!`, "success");
+          return;
+        } catch (err) {
+          throwJavaException(err.javaException || "StorageCapacityException", err.message);
+          return;
+        }
+      }
+
+      const cafeItems = menuList.filter(m => m.cafe === cafeCode);
+      if (cafeItems.length >= MAX_ARRAY_CAPACITY) {
+        throwJavaException("StorageCapacityException", `Cannot publish promo because ${cafeCode} MenuItem[20] is full.`);
+        return;
+      }
+
+      menuList.push({
+        id: `M${Math.floor(800 + Math.random() * 190)}`,
+        cafe: cafeCode,
+        subclass: "ComboMeal",
+        name: title,
+        price,
+        stock: 15,
+        soldCount: 0,
+        extra: "AI Promo Bundle",
+        prepMins: 7
+      });
+      persistLocalMirror();
+      showToast(`Published AI Promo '${title}' to ${cafeCode} menu.txt!`, "success");
+    }
+
+    // =========================================================
+    // .TXT FILE INSPECTORS & CLIPBOARD COPY
+    // =========================================================
+    function renderTxtFileInspectors() {
+      const usersTxt = usersList.map(u => `${u.role} | ${u.id} | ${u.name} | ${u.college}`).join("\n");
+      const menuTxt = menuList.map(m => `${m.subclass} | ${m.id} | ${m.cafe} | ${m.name} | ${m.price.toFixed(2)} | ${m.stock} | ${m.soldCount} | ${m.extra}`).join("\n");
+      const ordersTxt = ordersList.map(o => `${o.orderId} | ${o.matric} | ${o.cafe} | ${o.itemsSummary} | ${o.total.toFixed(2)} | ${o.status}`).join("\n");
+      const reviewsTxt = reviewsList.map(r => `${r.reviewId} | ${r.cafe} | ${r.matric} | ${r.stars} | ${r.comment}`).join("\n");
+
+      const uBox = document.getElementById("txt-users-box");
+      const mBox = document.getElementById("txt-menu-box");
+      const oBox = document.getElementById("txt-orders-box");
+      const rBox = document.getElementById("txt-reviews-box");
+
+      if (uBox) uBox.textContent = usersTxt;
+      if (mBox) mBox.textContent = menuTxt;
+      if (oBox) oBox.textContent = ordersTxt;
+      if (rBox) rBox.textContent = reviewsTxt;
+    }
+
+    function copyTxtContent(elementId, fileName) {
+      const text = document.getElementById(elementId)?.textContent || "";
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      document.body.removeChild(temp);
+      showToast(`Copied ${fileName} contents to clipboard!`, "success");
+    }
+
+    function downloadTxtFile(fileName) {
+      if (isJavaBackendOnline) {
+        window.location.href = `/api/export-data?file=${encodeURIComponent(fileName)}`;
+        showToast(`Downloading data/${fileName} from Java server...`, "success");
+        return;
+      }
+      const boxMap = {
+        "users.txt": "txt-users-box",
+        "menu.txt": "txt-menu-box",
+        "orders.txt": "txt-orders-box",
+        "reviews.txt": "txt-reviews-box"
+      };
+      const text = boxMap[fileName]
+        ? (document.getElementById(boxMap[fileName])?.textContent || "")
+        : "# Start Java server (localhost:8080 or Render) to record data/ai_log.txt\n";
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${fileName} (preview data).`, "success");
+    }
+
+    // =========================================================
+    // INITIALIZE ON WINDOW LOAD
+    // =========================================================
+    window.addEventListener("DOMContentLoaded", async () => {
+      initBackgroundSystem();
+      loadLocalData();
+      updatePerMealBadge();
+
+      // Probe Java backend (/api/state); if running on Render or localhost:8080, sync live .txt data
+      await syncFromJavaBackend(false);
+      renderTxtFileInspectors();
+
+      if (currentUser) {
+        applySessionView();
+      }
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+ORD-1001 | 25001263 | KK7 | 1x Nasi Ayam Kunyit Berempah, 1x Teh Tarik Kaw Ais | 7.83 | READY FOR PICKUP | Today, 12:05 PM
+ORD-1002 | 25000334 | KK7 | 1x Set Jimat Za'ba (Nasi Ayam + Teh Ais) | 7.02 | PREPARING | Today, 12:18 PM
+ORD-1003 | 25001263 | KK11 | 1x Nasi Bajet Ayam Kicap + Sayur | 4.05 | COMPLETED | Yesterday, 01:15 PM
