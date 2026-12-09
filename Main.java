@@ -21,12 +21,6 @@ import java.time.format.DateTimeFormatter;
 /**
  * Universiti Malaya - Fundamentals of Programming (FOP) Project
  * Track 5: Business & Productivity — Campus Food-Stall Ordering System (KafeUM)
- *
- * Strict Compliance:
- * - Zero java.util.* Collections (plain arrays + integer counters only)
- * - Inheritance & Polymorphism (MenuItem -> FoodItem, BeverageItem, ComboMeal)
- * - Custom Exceptions (InvalidLoginException, OutOfStockException, etc.)
- * - Persistent Text File I/O (users.txt, menu.txt, orders.txt, reviews.txt)
  */
 public class Main {
 
@@ -379,7 +373,7 @@ public class Main {
 }
 
 // =============================================================================
-// CUSTOM EXCEPTION CLASSES (MANDATORY FOP REQUIREMENT)
+// CUSTOM EXCEPTION CLASSES 
 // =============================================================================
 
 class InvalidLoginException extends Exception {
@@ -413,7 +407,7 @@ class StorageCapacityException extends Exception {
 }
 
 // =============================================================================
-// INHERITANCE & POLYMORPHISM HIERARCHY (ABSTRACT PARENT + 3 SUBCLASSES)
+// INHERITANCE & POLYMORPHISM HIERARCHY 
 // =============================================================================
 
 abstract class MenuItem {
@@ -435,6 +429,8 @@ abstract class MenuItem {
         this.extraAttribute = extraAttribute;
     }
 
+    // FATIH @LUAERVE-on github was here! Two days before submitting the project! ps: we've just finished coding at he&she coffee kk12 //
+    
     // Polymorphic methods overridden by subclasses
     public abstract String getSubclassName();
     public abstract int getEstimatedPrepMinutes();
