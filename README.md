@@ -15,7 +15,7 @@ A multi-stall campus food ordering, stall management, and AI-assisted promotion 
 * **Smart Menu Price Auto-Picker:** Calculates a per-meal target from a student's daily food budget and recommends optimal in-stock combinations.
 * **Stall Pickup Map & Matric-Verified Reviews:** Displays residential college pickup counter directions via Google Maps after checkout and records student reviews tagged with their UM Matric Number.
 * **Stall Admin Dashboard:** Allows stall operators to advance order statuses (`PREPARING` -> `READY FOR PICKUP` -> `COMPLETED`), restock dishes, and add or remove menu items.
-* **AI Promo Advisor:** Analyzes item sales velocity and remaining stock to suggest bundle promotions, supporting the Google Gemini API online with an automatic built-in statistical fallback.
+* **AI Promo Advisor:** Analyzes item sales velocity and remaining stock to suggest bundle promotions, supporting the ILMUcode API online with an automatic built-in statistical fallback.
 
 ## Project Structure
 ```text
