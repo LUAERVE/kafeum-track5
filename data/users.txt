@@ -1,4 +1,0 @@
-STUDENT | 25001263 | Aiman Hakim | KK7
-STUDENT | 25000334 | Nurul Izzah | KK11
-ADMIN | admin_kafekk7 | Stall Operator KK7 | KK7
-ADMIN | admin_kafekk10 | Stall Operator KK10 | KK10
