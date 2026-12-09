@@ -1,51 +1,40 @@
-# KafeUM — Universiti Malaya Campus Food-Stall Ordering & AI Promo System (FOP Track 5)
+# KafeUM — Universiti Malaya Campus Food-Stall Ordering & AI Promo System
 
-## 1. Does the FOP Project Template Require GitHub or Render Hosting?
+A multi-stall campus food ordering, stall management, and AI-assisted promotion system built for the **Universiti Malaya Fundamentals of Programming (FOP)** course (**Track 5: Business & Productivity**).
 
-**No.** According to `FOP_Project_Report_Template.pdf` (Part A, Sections 2–6):
+## Key Features
 
-* **Mandatory Submission:** Compress the complete project (Java backend, frontend, and `.txt` files) into **one `.zip` file** named `GroupNo_TrackNo_ProjectName.zip` (e.g., `G05_T5_KafeUM.zip`), along with your `.docx`/`.pdf` report and a 5–7 minute recorded video.
-* **Why GitHub + Render Is Still Great:** Hosting your Java `HttpServer` backend + `index.html` on Render as a **Web Service** lets teammates and friends test live multi-laptop orders and reviews over the internet, while keeping 100% of your logic inside `Main.java`.
+* **Multi-Stall Student Ordering:** Browse menus across 6 UM residential college cafes (`KK4`, `KK5`, `KK7`, `KK10`, `KK11`, `KK12`), filter by item type, apply the 10% UM student subsidy, and place live orders.
+* **Smart Menu Price Auto-Picker:** Calculates a per-meal target from a student's daily food budget and recommends optimal in-stock combinations.
+* **Stall Pickup Map & Matric-Verified Reviews:** Displays residential college pickup counter directions via Google Maps after checkout and records student reviews tagged with their UM Matric Number.
+* **Stall Admin Dashboard:** Allows stall operators to advance order statuses (`PREPARING` -> `READY FOR PICKUP` -> `COMPLETED`), restock dishes, and add or remove menu items.
+* **AI Promo Advisor:** Analyzes item sales velocity and remaining stock to suggest bundle promotions, supporting the Google Gemini API online with an automatic built-in statistical fallback.
 
----
+## Project Structure & Architecture
 
-## 2. How to Upload to GitHub & Deploy on Render (Web Service)
+* `Main.java` — Pure Java backend powered by `com.sun.net.httpserver.HttpServer`. Uses plain arrays with integer counters, OOP inheritance (`MenuItem` -> `FoodItem`, `BeverageItem`, `ComboMeal`), custom exceptions, and persistent plain-text File I/O.
+* `index.html` — Single-page web interface for students, stall admins, and `.txt` file inspection.
+* `Dockerfile` — Container build configuration for cloud deployment on Render.
+* `users.txt`, `menu.txt`, `orders.txt`, `reviews.txt` — Auto-generated pipe-delimited data files for persistent storage.
 
-### Step 1: Put All 4 Files Into One Folder on Your Computer
+## How to Run Locally
 
-Create a folder named `KafeUM` containing:
+1. Ensure **Java JDK 17+** is installed.
+2. Open a terminal in the project folder and compile the backend:
 
-1. `Main.java` (Java backend: `HttpServer`, plain arrays + counters, `MenuItem` inheritance, custom exceptions, `.txt` File I/O)
-2. `index.html` (Frontend GUI)
-3. `Dockerfile` (Tells Render how to compile and run `Main.java`)
-4. `README.md` (Run instructions)
+   ```bash
+   javac Main.java
+   ```
+3. Start the server:
 
-### Step 2: Upload to a Public GitHub Repository
+   ```bash
+   java Main
+   ```
+4. Open **`http://localhost:8080`** in your web browser.
 
-1. Go to [github.com](https://github.com) and click **New repository** (`kafeum-track5`, set to **Public**).
-2. Click **uploading an existing file** on the repository page.
-3. Drag and drop `Main.java`, `index.html`, `Dockerfile`, and `README.md` into the browser and click **Commit changes**.
-4. Copy your repository URL (`https://github.com/LUAERVE/kafeum-track5`).
+## Demo Login Credentials
 
-### Step 3: Connect on Render ("New Web Service" Screen)
-
-1. On Render's **Configure and deploy your new Web Service** screen, stay on **Public Git Repository**.
-2. Paste `https://github.com/LUAERVE/kafeum-track5` into the input box and click **Connect ->**.
-3. Fill in the settings:
-   * **Name:** `kafeum-track5`
-   * **Language / Runtime:** `Docker` (Render detects `Dockerfile` automatically)
-   * **Instance Type:** `Free`
-4. Click **Deploy Web Service**. Once live, every laptop or phone opening your `.onrender.com` URL shares the same live orders, menu updates, and reviews!
-
----
-
-## 3. How to Run Locally (For Your Lecturer & Video Demo)
-
-Open a terminal inside the project folder and run:
-
-```
-javac Main.java
-java Main
-```
-
-Then open **`http://localhost:8080`** in any browser. On startup, `Main.java` automatically creates and reloads `users.txt`, `menu.txt`, `orders.txt`, and `reviews.txt` in the project directory.
+* **Student Account:** Enter any valid 7–9 digit UM Matric Number (e.g., `25001263` or `25000334`).
+* **Stall Admin Account:**
+  * **Username:** `admin_kafekk7` *(also works for `kk4`, `kk5`, `kk10`, `kk11`, `kk12`)*
+  * **Password:** `password_kafe(kk7)` *(matches the cafe suffix in parentheses)*
